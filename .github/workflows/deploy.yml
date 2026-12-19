@@ -1,0 +1,51 @@
+name: Deploy Eagle Eye Frontend
+
+'on':
+  pull_request:
+    branches: [main]
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: deploy-eagle-eye-frontend
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify deployment
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || github.event.pull_request.merged == true
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    name: Deploy verified Eagle Eye Frontend
+    needs: verify
+    runs-on: [self-hosted, linux, eagle-eye, contabo]
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - name: Check out the verified commit
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Docker Compose
+        uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a
+        with:
+          version: v5.6.0
+      - name: Verify Docker Compose availability
+        run: docker compose version
+      - name: Download the verified frontend
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: eagle-eye-frontend-${{ github.sha }}
+          path: dist
+      - name: Update frontend
+        uses: eagleeye-framework/eagle-eye-actions/deploy@6a18b706ea1050b86eeca3474fbf5e00120b810f
+        with:
+          service: eagle-eye-frontend

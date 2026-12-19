@@ -1,0 +1,181 @@
+import {
+  Activity,
+  ChevronRight,
+  RefreshCw,
+  Search,
+  WifiOff,
+} from 'lucide-react'
+import type { DataMode, Story } from '../data/types'
+import { displayTime } from './CoverageDetail'
+
+interface Props {
+  stories: Story[]
+  selectedId?: string
+  status: string
+  error: string
+  mode: DataMode
+  keyword: string
+  onKeyword: (keyword: string) => void
+  onSelect: (story: Story) => void
+  refresh: () => void
+  nextCursor: string | null
+  loadingMore: boolean
+  loadMore: () => void
+}
+
+export function Feed(props: Props) {
+  return (
+    <aside className="feed-panel" aria-label="Latest signals">
+      <div className="feed-heading">
+        <div>
+          <div className="eyebrow">THE WORLD, IN CONTEXT</div>
+          <h2>
+            Latest signals<span>{props.stories.length}</span>
+          </h2>
+        </div>
+        <button
+          className="icon-button"
+          aria-label="Refresh feed"
+          onClick={props.refresh}
+          disabled={props.status === 'loading'}
+        >
+          <RefreshCw
+            size={17}
+            className={props.status === 'loading' ? 'spin' : ''}
+          />
+        </button>
+      </div>
+      <form
+        className="search-box"
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault()
+          props.onKeyword(
+            new FormData(event.currentTarget)
+              .get('keyword')
+              ?.toString()
+              .trim() ?? '',
+          )
+        }}
+      >
+        <Search size={17} />
+        <input
+          key={props.keyword}
+          type="search"
+          name="keyword"
+          aria-label="Search signals"
+          placeholder="Search signals…"
+          defaultValue={props.keyword}
+        />
+        <button type="submit" aria-label="Submit search">
+          <ChevronRight size={17} />
+        </button>
+      </form>
+      <div className="feed-context">
+        <span>
+          <Activity size={13} />{' '}
+          {props.mode === 'sample'
+            ? 'Sample observations'
+            : 'Gateway observations'}
+        </span>
+        <span>{props.mode === 'sample' ? '19 DEC 2026' : 'AUTO · 60S'}</span>
+      </div>
+      <div
+        className="feed-list"
+        aria-live="polite"
+        aria-busy={props.status === 'loading'}
+      >
+        {props.status === 'loading' && (
+          <div className="feed-state">
+            <RefreshCw className="spin" size={25} />
+            <h3>Gathering signals</h3>
+            <p>Connecting to the selected feed.</p>
+          </div>
+        )}
+        {props.status === 'error' && (
+          <div className="feed-state">
+            <WifiOff size={27} />
+            <h3>Feed unavailable</h3>
+            <p role="alert">{props.error}</p>
+            <button className="text-button" onClick={props.refresh}>
+              Try again
+            </button>
+          </div>
+        )}
+        {props.status === 'ready' && props.stories.length === 0 && (
+          <div className="feed-state">
+            <Search size={27} />
+            <h3>No signals here yet</h3>
+            <p>Try a wider area or another search.</p>
+            {props.keyword && (
+              <button
+                className="text-button"
+                onClick={() => props.onKeyword('')}
+              >
+                Clear search
+              </button>
+            )}
+          </div>
+        )}
+        {props.status === 'ready' &&
+          props.stories.map((story) => (
+            <button
+              key={story.id}
+              className={`feed-story ${props.selectedId === story.id ? 'selected' : ''}`}
+              onClick={() => props.onSelect(story)}
+              aria-pressed={props.selectedId === story.id}
+            >
+              <div className="story-meta">
+                <span
+                  className={`category category-${story.category.toLowerCase()}`}
+                >
+                  {story.category}
+                </span>
+                <span>{story.country.toUpperCase()}</span>
+              </div>
+              <h3>{story.headline}</h3>
+              <p>
+                {story.summary ??
+                  'Open this observation to explore the available coverage.'}
+              </p>
+              <div className="story-bottom">
+                <span>
+                  {story.city
+                    ? story.city.charAt(0).toUpperCase() + story.city.slice(1)
+                    : 'Location unresolved'}
+                </span>
+                <span>
+                  {story.coverage.length}{' '}
+                  {story.coverage.length === 1 ? 'source' : 'sources'}
+                  <ChevronRight size={13} />
+                </span>
+              </div>
+              <time className="story-time">
+                {displayTime(story.publishedAt)}
+              </time>
+            </button>
+          ))}
+        {props.status === 'ready' && props.error && (
+          <p className="pagination-error" role="alert">
+            {props.error}
+          </p>
+        )}
+        {props.nextCursor && (
+          <button
+            className="load-more"
+            disabled={props.loadingMore}
+            onClick={props.loadMore}
+          >
+            {props.loadingMore ? 'Loading…' : 'Load more signals'}
+          </button>
+        )}
+      </div>
+      <div className="feed-footer">
+        <span className="legend-dot" />
+        {props.mode === 'sample'
+          ? 'Illustrative stories · sample data'
+          : 'Event coordinates await resolution'}
+      </div>
+    </aside>
+  )
+}

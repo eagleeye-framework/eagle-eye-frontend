@@ -1,0 +1,291 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  ArrowUpRight,
+  ChevronRight,
+  CircleHelp,
+  Globe2,
+  Layers2,
+  Map,
+  Network,
+  Radio,
+  X,
+} from 'lucide-react'
+import { AreaSelectors } from './components/AreaSelectors'
+import { AtlasMap } from './components/AtlasMap'
+import { Brand } from './components/Icons'
+import { CoverageDetail } from './components/CoverageDetail'
+import { Feed } from './components/Feed'
+import { StoryGraph } from './components/StoryGraph'
+import { countries, globalSelection, selectedArea } from './data/areas'
+import type { Coverage, DataMode, Selection, Story } from './data/types'
+import { useFeed } from './hooks/useFeed'
+
+export default function App() {
+  const [selection, setSelection] = useState<Selection>(globalSelection)
+  const [keyword, setKeyword] = useState('')
+  const [mode, setMode] = useState<DataMode>('gateway')
+  const [view, setView] = useState<'map' | 'graph'>('map')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [coverage, setCoverage] = useState<Coverage>()
+  const [resetKey, setResetKey] = useState(0)
+  const [help, setHelp] = useState(false)
+  useEffect(() => {
+    if (!help) return
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setHelp(false)
+    }
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  }, [help])
+  const query = useMemo(() => ({ ...selection, keyword }), [selection, keyword])
+  const feed = useFeed(mode, query)
+  const area = selectedArea(selection)
+  const selected =
+    feed.stories.find((story) => story.id === selectedId) ??
+    (selection.city ? feed.stories[0] : undefined)
+
+  const selectArea = (next: Selection) => {
+    setSelection(next)
+    setSelectedId(null)
+    setCoverage(undefined)
+    setKeyword('')
+  }
+  const reset = () => {
+    selectArea(globalSelection)
+    setView('map')
+    setResetKey((value) => value + 1)
+  }
+  const selectStory = (story: Story) => {
+    setSelectedId(story.id)
+    setCoverage(undefined)
+    if (story.coordinates && story.city) {
+      setSelection({
+        country: story.country,
+        region: story.region ?? '',
+        city: story.city,
+      })
+    } else {
+      setCoverage(story.coverage[0])
+    }
+  }
+  const chooseView = (next: 'map' | 'graph') => {
+    setView(next)
+    if (next === 'graph' && !selected)
+      setSelectedId(feed.stories[0]?.id ?? null)
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="topbar" inert={help}>
+        <Brand />
+        <nav className="top-nav" aria-label="Primary navigation">
+          <button className="active" onClick={() => chooseView('map')}>
+            <Globe2 size={16} /> Explore
+          </button>
+          <button onClick={() => chooseView('graph')}>
+            <Network size={16} /> Story graph
+          </button>
+        </nav>
+        <div className="topbar-right">
+          <span className="workspace-label">PUBLIC INTELLIGENCE</span>
+          <button
+            className="icon-button"
+            aria-label="About this atlas"
+            onClick={() => setHelp(true)}
+          >
+            <CircleHelp size={20} />
+          </button>
+          <span className="avatar" aria-label="Public workspace">
+            EE
+          </span>
+        </div>
+      </header>
+      <main inert={help}>
+        <div className="page-heading">
+          <div>
+            <div className="breadcrumb">
+              Workspace <ChevronRight size={12} /> <span>Explore</span>
+            </div>
+            <h1>
+              Explore the news atlas<span>.</span>
+            </h1>
+            <p>Follow news by place and explore related coverage.</p>
+          </div>
+          <label className="data-mode">
+            <span className={`status-dot ${mode}`} />
+            <select
+              aria-label="Data source"
+              value={mode}
+              onChange={(event) => {
+                setMode(event.target.value as DataMode)
+                setSelectedId(null)
+                setCoverage(undefined)
+              }}
+            >
+              <option value="sample">Sample atlas</option>
+              <option value="gateway">Gateway feed</option>
+            </select>
+          </label>
+        </div>
+        <AreaSelectors
+          selection={selection}
+          onChange={selectArea}
+          onReset={reset}
+        />
+        <div className="dashboard-grid">
+          <section className="atlas-panel" aria-label="News atlas">
+            <div className="atlas-toolbar">
+              <div className="view-tabs" role="tablist" aria-label="Atlas view">
+                <button
+                  role="tab"
+                  aria-selected={view === 'map'}
+                  onClick={() => chooseView('map')}
+                >
+                  <Map size={15} /> Map view
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={view === 'graph'}
+                  onClick={() => chooseView('graph')}
+                >
+                  <Network size={15} /> Story graph
+                </button>
+              </div>
+              <span className="area-label">
+                <Layers2 size={14} />
+                {area.id === 'global'
+                  ? `${countries.length} countries`
+                  : area.name}
+              </span>
+            </div>
+            <div className="atlas-stage">
+              <div
+                className={
+                  view === 'map' ? 'map-view visible' : 'map-view hidden'
+                }
+                aria-hidden={view !== 'map'}
+                inert={view !== 'map'}
+              >
+                <AtlasMap
+                  area={area}
+                  resetKey={resetKey}
+                  stories={feed.stories}
+                  selected={selected}
+                  coverage={coverage}
+                  onStory={selectStory}
+                  onCoverage={setCoverage}
+                  onReset={reset}
+                />
+              </div>
+              {view === 'graph' && (
+                <StoryGraph
+                  story={selected}
+                  selectedCoverage={coverage}
+                  onCoverage={setCoverage}
+                />
+              )}
+              {coverage && selected && (
+                <CoverageDetail
+                  coverage={coverage}
+                  sample={selected.sample}
+                  onClose={() => setCoverage(undefined)}
+                />
+              )}
+              {view === 'map' && selected && !coverage && (
+                <div className="selected-story">
+                  <span className="selected-icon">
+                    <Radio size={18} />
+                  </span>
+                  <div>
+                    <span className="eyebrow">
+                      {selected.coordinates
+                        ? 'SELECTED EPICENTER'
+                        : 'LOCATION UNRESOLVED'}
+                    </span>
+                    <h3>{selected.headline}</h3>
+                    <button onClick={() => setCoverage(selected.coverage[0])}>
+                      Explore coverage <ArrowUpRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              )}
+              {view === 'map' && !selection.country && !selected && (
+                <div className="explore-hint">
+                  <span className="hint-icon">
+                    <Globe2 size={19} />
+                  </span>
+                  <div>
+                    <strong>A world of perspectives</strong>
+                    <span>Choose a place above, or follow a signal.</span>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="atlas-footer">
+              <span>
+                <span className="legend-dot" />
+                {mode === 'sample'
+                  ? 'Sample data · illustrative locations and connections'
+                  : 'Gateway data · unresolved events stay off the map'}
+              </span>
+              <span>OpenStreetMap / OpenFreeMap</span>
+            </div>
+          </section>
+          <Feed
+            {...feed}
+            mode={mode}
+            keyword={keyword}
+            onKeyword={(value) => {
+              setKeyword(value)
+              setCoverage(undefined)
+            }}
+            selectedId={selected?.id}
+            onSelect={selectStory}
+          />
+        </div>
+        <footer className="page-footer">
+          <span>
+            EAGLE EYE<span className="footer-divider">/</span>A wider
+            perspective.
+          </span>
+          <span>Public sources. Connected stories.</span>
+        </footer>
+      </main>
+      {help && (
+        <div className="modal-backdrop" onClick={() => setHelp(false)}>
+          <section
+            className="help-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="About the atlas"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              className="icon-button modal-close"
+              aria-label="Close help"
+              autoFocus
+              onClick={() => setHelp(false)}
+            >
+              <X size={20} />
+            </button>
+            <Brand />
+            <h2>Explore the world in context.</h2>
+            <p>
+              The sample atlas contains fictional stories and illustrative
+              coverage locations. Select Portugal, Porto District, then Porto to
+              explore street-level connections.
+            </p>
+            <p>
+              Gateway mode reads your existing news API. Its observations have
+              no resolved event coordinates or story groups, so they remain in
+              the feed until those fields are provided.
+            </p>
+            <button className="primary-button" onClick={() => setHelp(false)}>
+              Back to exploring
+            </button>
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}

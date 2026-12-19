@@ -1,0 +1,216 @@
+import { expect, test } from '@playwright/test'
+
+test('globe to Porto, coverage, graph, anchored panning and reset', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/')
+  await page
+    .getByRole('combobox', { name: 'Data source' })
+    .selectOption('sample')
+  await expect(
+    page.getByRole('heading', { name: 'Global overview' }),
+  ).toBeVisible()
+  await expect(page.locator('.atlas-map')).toHaveAttribute(
+    'data-ready',
+    'true',
+    { timeout: 60_000 },
+  )
+  await expect(
+    page.getByRole('button', { name: 'Pause globe rotation' }),
+  ).toBeVisible()
+  await page.screenshot({ path: 'test-results/global-desktop.png' })
+  await page.getByRole('button', { name: 'Pause globe rotation' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Resume globe rotation' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Resume globe rotation' }).click()
+
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .selectOption('pt')
+  await page
+    .getByRole('combobox', { name: 'Region', exact: true })
+    .selectOption('porto-district')
+  await page
+    .getByRole('combobox', { name: 'City', exact: true })
+    .selectOption('porto')
+  await expect(page.locator('.atlas-map')).toHaveClass(/street-view/)
+  await expect(page.locator('.epicenter')).toBeVisible()
+  await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText(
+    'OpenStreetMap',
+  )
+  await page.waitForTimeout(3000)
+  await page.screenshot({ path: 'test-results/porto-desktop.png' })
+
+  const epicenter = page.locator('.epicenter')
+  const before = await epicenter.boundingBox()
+  const canvas = page.locator('.maplibregl-canvas')
+  const bounds = await canvas.boundingBox()
+  if (!bounds || !before) throw new Error('Map or epicenter is missing')
+  await page.mouse.move(
+    bounds.x + bounds.width * 0.6,
+    bounds.y + bounds.height * 0.75,
+  )
+  await page.mouse.down()
+  await page.mouse.move(
+    bounds.x + bounds.width * 0.6 + 75,
+    bounds.y + bounds.height * 0.75 + 35,
+    { steps: 20 },
+  )
+  await page.mouse.up()
+  await page.waitForTimeout(800)
+  const after = await epicenter.boundingBox()
+  expect(after).not.toBeNull()
+  expect(Math.abs(after!.x - before.x)).toBeGreaterThan(35)
+  await page.screenshot({ path: 'test-results/porto-panned.png' })
+
+  await page
+    .getByRole('button', {
+      name: 'Read coverage: A waterfront made for the people who live here',
+      exact: true,
+    })
+    .click()
+  await expect(
+    page.getByRole('region', { name: 'Coverage details' }),
+  ).toContainText('Porto Dispatch')
+  await expect(
+    page.getByRole('region', { name: 'Coverage details' }),
+  ).toContainText('Residents and local businesses')
+  await page.getByRole('button', { name: 'Close coverage details' }).click()
+  await page.getByRole('tab', { name: 'Story graph' }).click()
+  await expect(page.getByRole('region', { name: 'Story graph' })).toBeVisible()
+  await page
+    .getByRole('region', { name: 'Story graph' })
+    .getByRole('button', { name: /Read coverage: What changes/ })
+    .click()
+  await expect(
+    page.getByRole('region', { name: 'Coverage details' }),
+  ).toContainText('City Wire')
+  await page.screenshot({ path: 'test-results/story-graph.png' })
+  await page.getByRole('button', { name: 'Close coverage details' }).click()
+  await page.getByRole('tab', { name: 'Map view' }).click()
+  await expect(page.locator('.feed-story.selected')).toContainText(
+    'Porto opens a new chapter',
+  )
+  await page.getByRole('button', { name: 'Global view', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Global overview' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('combobox', { name: 'City', exact: true }),
+  ).toHaveValue('')
+  expect(errors).toEqual([])
+})
+
+test('mobile layout, reduced motion and empty search', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page
+    .getByRole('combobox', { name: 'Data source' })
+    .selectOption('sample')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .selectOption('pt')
+  await page
+    .getByRole('combobox', { name: 'Region', exact: true })
+    .selectOption('porto-district')
+  await page
+    .getByRole('combobox', { name: 'City', exact: true })
+    .selectOption('porto')
+  await expect(page.locator('.atlas-map')).toHaveAttribute(
+    'data-ready',
+    'true',
+    { timeout: 60_000 },
+  )
+  await expect(page.locator('.epicenter')).toBeVisible()
+  const stage = await page.locator('.atlas-panel').boundingBox()
+  const feed = await page
+    .getByRole('complementary', { name: 'Latest signals' })
+    .boundingBox()
+  expect(stage).not.toBeNull()
+  expect(feed!.y).toBeGreaterThan(stage!.y + stage!.height - 1)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true)
+  await page.screenshot({
+    path: 'test-results/porto-mobile.png',
+    fullPage: true,
+  })
+  await page
+    .getByRole('searchbox', { name: 'Search signals' })
+    .fill('no-such-sample-signal')
+  await page.getByRole('button', { name: 'Submit search' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'No signals here yet' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.locator('.feed-story')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Global view', exact: true }).click()
+  await expect(
+    page.getByRole('button', { name: 'Resume globe rotation' }),
+  ).toBeDisabled()
+})
+
+test('Gateway cursor paging, article links and error recovery', async ({
+  page,
+}) => {
+  const calls: string[] = []
+  await page.route('**/api/news?*', async (route) => {
+    const url = new URL(route.request().url())
+    calls.push(url.search)
+    const id = url.searchParams.has('cursor') ? 'report-2' : 'report-1'
+    await route.fulfill({
+      json: {
+        items: [
+          {
+            nationId: 'pl',
+            observation: {
+              id,
+              rssItem: {
+                title: `Katowice report ${id}`,
+                description: '<p>A live adapter fixture.</p>',
+                link: 'https://example.org/report',
+                pubDate: '2026-12-19T13:00:00Z',
+              },
+            },
+          },
+        ],
+        nextCursor: id === 'report-1' ? 'opaque-cursor' : null,
+      },
+    })
+  })
+  await page.goto('/')
+  await page
+    .getByRole('combobox', { name: 'Data source' })
+    .selectOption('gateway')
+  await expect(page.locator('.feed-story')).toHaveCount(1)
+  await expect(page.locator('.story-marker')).toHaveCount(0)
+  await page.locator('.feed-story').click()
+  await expect(
+    page.getByRole('link', { name: 'Read original article' }),
+  ).toHaveAttribute('href', 'https://example.org/report')
+  await page.getByRole('button', { name: 'Load more signals' }).click()
+  await expect(page.locator('.feed-story')).toHaveCount(2)
+  expect(calls.some((query) => query.includes('cursor=opaque-cursor'))).toBe(
+    true,
+  )
+  await page.unroute('**/api/news?*')
+  await page.route('**/api/news?*', (route) =>
+    route.fulfill({ status: 503, json: { message: 'Country pl unavailable' } }),
+  )
+  await page.getByRole('button', { name: 'Refresh feed' }).click()
+  await expect(page.getByRole('alert')).toContainText('Country pl unavailable')
+  await page.unroute('**/api/news?*')
+  await page.route('**/api/news?*', (route) =>
+    route.fulfill({ json: { items: [], nextCursor: null } }),
+  )
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'No signals here yet' }),
+  ).toBeVisible()
+})

@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { fetchFeed } from '../data/adapter'
+import type { DataMode, FeedQuery, Story } from '../data/types'
+
+export function useFeed(mode: DataMode, query: FeedQuery) {
+  const [stories, setStories] = useState<Story[]>([])
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [error, setError] = useState('')
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const pageActive = useRef<AbortController | null>(null)
+  const queryKey = JSON.stringify(query)
+  const paged = useRef(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    pageActive.current?.abort()
+    pageActive.current = null
+    paged.current = false
+    setStories([])
+    setStatus('loading')
+    setError('')
+    setNextCursor(null)
+    setLoadingMore(false)
+    void fetchFeed(
+      mode,
+      JSON.parse(queryKey) as FeedQuery,
+      null,
+      controller.signal,
+    )
+      .then((page) => {
+        if (controller.signal.aborted) return
+        setStories(page.stories)
+        setNextCursor(page.nextCursor)
+        setStatus('ready')
+      })
+      .catch((failure: unknown) => {
+        if (controller.signal.aborted) return
+        setError(
+          failure instanceof Error
+            ? failure.message
+            : 'Unable to load the feed.',
+        )
+        setStatus('error')
+      })
+    return () => {
+      controller.abort()
+      pageActive.current?.abort()
+    }
+  }, [mode, queryKey, revision])
+
+  useEffect(() => {
+    if (mode !== 'gateway') return
+    const timer = window.setInterval(() => {
+      if (!document.hidden && !paged.current && !pageActive.current)
+        setRevision((value) => value + 1)
+    }, 60_000)
+    return () => clearInterval(timer)
+  }, [mode, queryKey])
+
+  const refresh = useCallback(() => setRevision((value) => value + 1), [])
+  const loadMore = async () => {
+    if (!nextCursor || pageActive.current) return
+    const controller = new AbortController()
+    pageActive.current = controller
+    setLoadingMore(true)
+    setError('')
+    try {
+      const page = await fetchFeed(mode, query, nextCursor, controller.signal)
+      if (controller.signal.aborted) return
+      paged.current = true
+      setStories((current) => [...current, ...page.stories])
+      setNextCursor(page.nextCursor)
+    } catch (failure) {
+      if (!controller.signal.aborted)
+        setError(
+          failure instanceof Error
+            ? failure.message
+            : 'Unable to load more signals.',
+        )
+    } finally {
+      if (pageActive.current === controller) {
+        pageActive.current = null
+        setLoadingMore(false)
+      }
+    }
+  }
+
+  return { stories, status, error, nextCursor, loadingMore, refresh, loadMore }
+}

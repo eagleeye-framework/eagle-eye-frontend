@@ -1,0 +1,146 @@
+import { cities, regions } from './areas'
+import { sampleStories } from './sample'
+import type { Coverage, DataMode, FeedPage, FeedQuery, Story } from './types'
+
+type JsonRecord = Record<string, unknown>
+
+function record(value: unknown): JsonRecord {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as JsonRecord)
+    : {}
+}
+
+function text(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value : undefined
+}
+
+export function safeArticleUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  try {
+    const url = new URL(value)
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function plainText(value: unknown): string | undefined {
+  const content = text(value)
+  if (!content) return undefined
+  return (
+    new DOMParser()
+      .parseFromString(content, 'text/html')
+      .body.textContent?.trim() || undefined
+  )
+}
+
+export function observationToStory(value: unknown): Story {
+  const item = record(value)
+  const observation = record(item.observation)
+  const nationId = text(item.nationId)
+  const id = text(observation.id)
+  if (!nationId || !id)
+    throw new Error('The Gateway returned an invalid observation.')
+  const article = record(observation.article)
+  const rss = record(observation.rssItem)
+  const content = observation.article ? article : rss
+  const headline = plainText(content.title) ?? 'Untitled report'
+  const summary = plainText(content.description) ?? plainText(content.content)
+  const url = safeArticleUrl(content.link ?? content.url)
+  const publishedAt =
+    text(content.pubDate) ??
+    text(content.published_at) ??
+    text(content.publishedAt)
+  const publisher = record(article.source)
+  const source =
+    text(publisher.name) ??
+    (url ? new URL(url).hostname.replace(/^www\./, '') : 'Source not provided')
+  const coverage: Coverage = {
+    id,
+    headline,
+    source,
+    summary,
+    url,
+    publishedAt,
+  }
+  // requestedArea and publisher locations are provenance, not event coordinates.
+  return {
+    id,
+    headline,
+    category: 'World',
+    country: nationId,
+    summary,
+    publishedAt,
+    coverage: [coverage],
+    sample: false,
+  }
+}
+
+export async function fetchFeed(
+  mode: DataMode,
+  query: FeedQuery,
+  cursor: string | null,
+  signal: AbortSignal,
+): Promise<FeedPage> {
+  if (mode === 'sample') {
+    signal.throwIfAborted()
+    const keyword = query.keyword.toLocaleLowerCase()
+    return {
+      stories: sampleStories.filter(
+        (story) =>
+          (!query.country || story.country === query.country) &&
+          (!query.region || story.region === query.region) &&
+          (!query.city || story.city === query.city) &&
+          (!keyword ||
+            `${story.headline} ${story.summary ?? ''}`
+              .toLocaleLowerCase()
+              .includes(keyword)),
+      ),
+      nextCursor: null,
+    }
+  }
+  if (query.country && !['pl', 'it'].includes(query.country)) {
+    throw new Error(
+      'The Gateway currently serves Poland and Italy. Explore Portugal in the sample atlas.',
+    )
+  }
+  const endpoint = `${(import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')}/api/news`
+  const params = new URLSearchParams({ size: '20' })
+  if (query.country) params.set('nationId', query.country)
+  const areaKeyword =
+    cities.find((area) => area.id === query.city)?.name ??
+    regions.find((area) => area.id === query.region)?.name
+  const keyword = areaKeyword || query.keyword.trim()
+  if (keyword) params.set('keyword', keyword)
+  if (cursor) params.set('cursor', cursor)
+  const response = await fetch(`${endpoint}?${params}`, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+    headers: { Accept: 'application/json' },
+  })
+  if (!response.ok) {
+    const body = record(await response.json().catch(() => null))
+    throw new Error(
+      text(body.message) ?? `Gateway request failed (${response.status}).`,
+    )
+  }
+  const body = record(await response.json())
+  if (
+    !Array.isArray(body.items) ||
+    (body.nextCursor != null && typeof body.nextCursor !== 'string')
+  ) {
+    throw new Error('The Gateway returned an unexpected feed response.')
+  }
+  const stories = body.items.map(observationToStory)
+  const search = query.keyword.trim().toLocaleLowerCase()
+  return {
+    stories:
+      areaKeyword && search
+        ? stories.filter((story) =>
+            `${story.headline} ${story.summary ?? ''}`
+              .toLocaleLowerCase()
+              .includes(search),
+          )
+        : stories,
+    nextCursor: text(body.nextCursor) ?? null,
+  }
+}
