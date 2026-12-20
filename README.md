@@ -101,3 +101,19 @@ place and rule matching. For these additional names, the map retains the nearest
 known parent view until resolved geographic coordinates are available. Countries
 are matched against the configured country services. A city can be searched after
 choosing a country, and choosing a known city fills in its parent region.
+
+## Daily live signals
+
+The live feed shows articles published within the last rolling 24 hours, using
+RSS `pubDate` or provider `published_at` / `publishedAt`, including timezone offsets.
+Recent collection does not make an older article current. Missing, invalid,
+timezone-free and future publication dates are excluded from the daily view.
+Original upstream timestamps and Mongo history remain unchanged.
+
+The adapter filters every page and the displayed stories expire on the 60-second
+refresh tick, including after loading more pages. Map and graph selections use the
+same filtered stories. A page may be empty while a continuation cursor still exists;
+use Load more to inspect subsequent observations. This is a frontend view filter;
+the country API still uses collection time and may return older publications.
+The sample atlas remains an explicitly labeled, fixed fictional demonstration.
+A separate history browsing section remains planned.

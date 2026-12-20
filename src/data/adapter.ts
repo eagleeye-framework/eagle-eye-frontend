@@ -1,5 +1,6 @@
 import { cities, regions } from './areas'
 import { sampleStories } from './sample'
+import { isDailyPublication } from './recency'
 import type { Coverage, DataMode, FeedPage, FeedQuery, Story } from './types'
 
 type JsonRecord = Record<string, unknown>
@@ -132,7 +133,10 @@ export async function fetchFeed(
   ) {
     throw new Error('The Gateway returned an unexpected feed response.')
   }
-  const stories = body.items.map(observationToStory)
+  const now = Date.now()
+  const stories = body.items
+    .map(observationToStory)
+    .filter((story) => isDailyPublication(story.publishedAt, now))
   const search = query.keyword.trim().toLocaleLowerCase()
   return {
     stories:

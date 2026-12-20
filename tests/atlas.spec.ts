@@ -185,7 +185,7 @@ test('Gateway cursor paging, article links and error recovery', async ({
                 title: `Katowice report ${id}`,
                 description: '<p>A live adapter fixture.</p>',
                 link: 'https://example.org/report',
-                pubDate: '2026-12-19T13:00:00Z',
+                pubDate: new Date(Date.now() - 60_000).toISOString(),
               },
             },
           },
@@ -274,4 +274,53 @@ test('Poland locality selections send the selected Polish names to Gateway', asy
   await expect(
     page.getByRole('option', { name: 'Kraków', exact: true }),
   ).toBeVisible()
+})
+
+test('daily publications exclude recollected old news and expire after paging', async ({
+  page,
+}) => {
+  const now = new Date('2026-12-20T12:00:00Z')
+  await page.clock.install({ time: now })
+  await page.route('**/api/news?*', (route) => {
+    const continuation = new URL(route.request().url()).searchParams.has(
+      'cursor',
+    )
+    const dates = continuation
+      ? [['recent', '2026-12-20T11:00:00Z']]
+      : [
+          ['expiring', 'Sat, 19 Dec 2026 13:00:30 +0100'],
+          ['recollected-old', 'Thu, 10 Dec 2026 08:10:00 +0100'],
+          ['undated', undefined],
+          ['invalid', 'bad date'],
+          ['future', '2026-12-21T11:00:00Z'],
+        ]
+    return route.fulfill({
+      json: {
+        items: dates.map(([id, pubDate]) => ({
+          nationId: 'pl',
+          observation: {
+            id,
+            collectedAt: now.toISOString(),
+            rssItem: { title: id, pubDate, link: 'https://example.org/news' },
+          },
+        })),
+        nextCursor: continuation ? null : 'daily-next',
+      },
+    })
+  })
+  await page.goto('/')
+  await expect(page.locator('.feed-story')).toHaveCount(1)
+  await expect(page.locator('.feed-story')).toContainText('expiring')
+  await page.locator('.feed-story').click()
+  await expect(
+    page.getByRole('region', { name: 'Coverage details' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Load more signals' }).click()
+  await expect(page.locator('.feed-story')).toHaveCount(2)
+  await page.clock.fastForward(61_000)
+  await expect(page.locator('.feed-story')).toHaveCount(1)
+  await expect(page.locator('.feed-story')).toContainText('recent')
+  await expect(
+    page.getByRole('region', { name: 'Coverage details' }),
+  ).toHaveCount(0)
 })

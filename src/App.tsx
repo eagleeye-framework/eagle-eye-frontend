@@ -44,6 +44,10 @@ export default function App() {
     feed.stories.find((story) => story.id === selectedId) ??
     (selection.city ? feed.stories[0] : undefined)
 
+  const selectedCoverage = selected?.coverage.find(
+    (item) => item.id === coverage?.id,
+  )
+
   const selectArea = (next: Selection) => {
     setSelection(next)
     setSelectedId(null)
@@ -171,7 +175,7 @@ export default function App() {
                   resetKey={resetKey}
                   stories={feed.stories}
                   selected={selected}
-                  coverage={coverage}
+                  coverage={selectedCoverage}
                   onStory={selectStory}
                   onCoverage={setCoverage}
                   onReset={reset}
@@ -180,18 +184,18 @@ export default function App() {
               {view === 'graph' && (
                 <StoryGraph
                   story={selected}
-                  selectedCoverage={coverage}
+                  selectedCoverage={selectedCoverage}
                   onCoverage={setCoverage}
                 />
               )}
-              {coverage && selected && (
+              {selectedCoverage && selected && (
                 <CoverageDetail
-                  coverage={coverage}
+                  coverage={selectedCoverage}
                   sample={selected.sample}
                   onClose={() => setCoverage(undefined)}
                 />
               )}
-              {view === 'map' && selected && !coverage && (
+              {view === 'map' && selected && !selectedCoverage && (
                 <div className="selected-story">
                   <span className="selected-icon">
                     <Radio size={18} />
