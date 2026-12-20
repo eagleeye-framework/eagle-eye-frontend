@@ -284,9 +284,9 @@ export default function App() {
             <Brand />
             <h2>Explore the world in context.</h2>
             <p>
-              The sample atlas contains fictional stories and illustrative
-              coverage locations. Select Portugal, Porto District, then Porto to
-              explore street-level connections.
+              Browse recent news from connected public sources. Search by
+              country, region or city, then select an article to explore its
+              source and location context.
             </p>
             <p>
               Live news shows possible event cities identified in article text.
