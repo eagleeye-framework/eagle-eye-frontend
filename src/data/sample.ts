@@ -125,7 +125,7 @@ export const sampleStories: Story[] = [
     headline: 'Community spaces connect the heart of Katowice',
     category: 'Community',
     country: 'pl',
-    region: 'silesia',
+    region: 'slaskie',
     city: 'katowice',
     coordinates: [19.023, 50.259],
     publishedAt: '2026-12-19T11:05:00Z',

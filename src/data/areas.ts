@@ -1,3 +1,4 @@
+import { polishRegions, polishCities } from './poland'
 import type { Area, Selection } from './types'
 
 export const countries: Area[] = [
@@ -21,13 +22,7 @@ export const regions: Area[] = [
     center: [-9.1, 38.85],
     zoom: 8.3,
   },
-  {
-    id: 'silesia',
-    name: 'Silesia',
-    parent: 'pl',
-    center: [19.02, 50.27],
-    zoom: 8.3,
-  },
+  ...polishRegions,
   { id: 'lazio', name: 'Lazio', parent: 'it', center: [12.6, 41.9], zoom: 8.3 },
 ]
 
@@ -46,13 +41,7 @@ export const cities: Area[] = [
     center: [-9.139, 38.722],
     zoom: 12.7,
   },
-  {
-    id: 'katowice',
-    name: 'Katowice',
-    parent: 'silesia',
-    center: [19.023, 50.259],
-    zoom: 12.7,
-  },
+  ...polishCities,
   {
     id: 'rome',
     name: 'Rome',

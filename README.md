@@ -33,7 +33,8 @@ these values at build time. All `VITE_` variables are exposed to visitors.
   event coordinates or related-story groups. Live observations remain off the
   map and each observation shows its own source. No coordinates are inferred
   from collection areas or publisher metadata.
-- The area selector uses a curated Portugal, Poland and Italy hierarchy. In
+- The Poland selector includes all 16 voivodeships and 58 cities, with Polish names for
+  locality search. Portugal and Italy retain their existing area selections. In
   Gateway mode, region/city names become locality search keywords. Additional
   text searches filter those locality results in the browser. These are textual
   matches, not resolved event geography. Load more continues the same API query.
