@@ -76,7 +76,7 @@ export function Feed(props: Props) {
           <Activity size={13} />{' '}
           {props.mode === 'sample'
             ? 'Sample observations'
-            : 'Published in the last 24h'}
+            : 'Published in the last 7 days'}
         </span>
         <span>{props.mode === 'sample' ? '19 DEC 2026' : 'AUTO · 60S'}</span>
       </div>
@@ -108,7 +108,7 @@ export function Feed(props: Props) {
             <h3>No signals here yet</h3>
             <p>
               {props.mode === 'gateway'
-                ? 'No articles published in the last 24 hours match this search.'
+                ? 'No articles published in the last 7 days match this search.'
                 : 'Try a wider area or another search.'}
             </p>
             {props.keyword && (

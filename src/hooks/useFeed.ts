@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchFeed } from '../data/adapter'
-import { isDailyPublication } from '../data/recency'
+import { isRecentPublication } from '../data/recency'
 import type { DataMode, FeedQuery, Story } from '../data/types'
 
 export function useFeed(mode: DataMode, query: FeedQuery) {
@@ -94,7 +94,7 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
 
   const visibleStories =
     mode === 'gateway'
-      ? stories.filter((story) => isDailyPublication(story.publishedAt, now))
+      ? stories.filter((story) => isRecentPublication(story.publishedAt, now))
       : stories
   return {
     stories: visibleStories,
