@@ -14,8 +14,8 @@ import { AtlasMap } from './components/AtlasMap'
 import { Brand } from './components/Icons'
 import { CoverageDetail } from './components/CoverageDetail'
 import { Feed } from './components/Feed'
-import { DevelopmentSection, NewsSections } from './components/NewsSections'
-import type { NewsSection } from './components/NewsSections'
+import { NewsSections } from './components/NewsSections'
+import { PlaceDetails } from './components/PlaceDetails'
 import { StoryGraph } from './components/StoryGraph'
 import { countries, globalSelection, selectedArea } from './data/areas'
 import type { Coverage, DataMode, Selection, Story } from './data/types'
@@ -24,7 +24,7 @@ import { useFeed } from './hooks/useFeed'
 export default function App() {
   const [selection, setSelection] = useState<Selection>(globalSelection)
   const [keyword, setKeyword] = useState('')
-  const [section, setSection] = useState<NewsSection>('latest')
+  const [placeOpen, setPlaceOpen] = useState(false)
   const [mode, setMode] = useState<DataMode>('gateway')
   const [view, setView] = useState<'map' | 'graph'>('map')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -43,10 +43,16 @@ export default function App() {
   const query = useMemo(() => ({ ...selection, keyword }), [selection, keyword])
   const feed = useFeed(mode, query)
   const area = selectedArea(selection)
+  const globalOverview =
+    !selection.country &&
+    !selection.region &&
+    !selection.city &&
+    !keyword.trim()
+  const stories = globalOverview ? [] : feed.stories
   const selected =
-    feed.stories.find((story) => story.id === selectedId) ??
+    stories.find((story) => story.id === selectedId) ??
     (selection.city
-      ? (feed.stories.find((story) => story.coordinates) ?? feed.stories[0])
+      ? (stories.find((story) => story.coordinates) ?? stories[0])
       : undefined)
 
   const selectedCoverage = selected?.coverage.find(
@@ -80,8 +86,7 @@ export default function App() {
   }
   const chooseView = (next: 'map' | 'graph') => {
     setView(next)
-    if (next === 'graph' && !selected)
-      setSelectedId(feed.stories[0]?.id ?? null)
+    if (next === 'graph' && !selected) setSelectedId(stories[0]?.id ?? null)
   }
 
   return (
@@ -115,7 +120,7 @@ export default function App() {
               headlines.
             </p>
           </div>
-          <label className="data-mode" hidden={section !== 'latest'}>
+          <label className="data-mode">
             <span className={`status-dot ${mode}`} />
             <select
               aria-label="Data source"
@@ -131,131 +136,126 @@ export default function App() {
             </select>
           </label>
         </div>
-        <NewsSections active={section} onChange={setSection} />
-        <div className="latest-news-view" hidden={section !== 'latest'}>
-          <AreaSelectors
-            selection={selection}
-            onChange={selectArea}
-            onReset={reset}
-          />
-          <div className="dashboard-grid">
-            <section className="atlas-panel" aria-label="News atlas">
-              <div className="atlas-toolbar">
-                <div
-                  className="view-tabs"
-                  role="tablist"
-                  aria-label="Atlas view"
+        <AreaSelectors
+          selection={selection}
+          onChange={selectArea}
+          onReset={reset}
+        />
+        <div className="dashboard-grid">
+          <section className="atlas-panel" aria-label="News atlas">
+            <div className="atlas-toolbar">
+              <div className="view-tabs" role="tablist" aria-label="Atlas view">
+                <button
+                  role="tab"
+                  aria-selected={view === 'map'}
+                  onClick={() => chooseView('map')}
                 >
-                  <button
-                    role="tab"
-                    aria-selected={view === 'map'}
-                    onClick={() => chooseView('map')}
-                  >
-                    <Map size={15} /> Map view
-                  </button>
-                  <button
-                    role="tab"
-                    aria-selected={view === 'graph'}
-                    onClick={() => chooseView('graph')}
-                  >
-                    <Network size={15} /> Story graph
-                  </button>
-                </div>
-                <span className="area-label">
-                  <Layers2 size={14} />
-                  {area.id === 'global'
-                    ? `${countries.length} countries`
-                    : area.name}
-                </span>
-              </div>
-              <div className="atlas-stage">
-                <div
-                  className={
-                    view === 'map' ? 'map-view visible' : 'map-view hidden'
-                  }
-                  aria-hidden={view !== 'map'}
-                  inert={view !== 'map'}
+                  <Map size={15} /> Map view
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={view === 'graph'}
+                  onClick={() => chooseView('graph')}
                 >
-                  <AtlasMap
-                    area={area}
-                    resetKey={resetKey}
-                    focusKey={focusKey}
-                    stories={feed.stories}
-                    selected={selected}
-                    coverage={selectedCoverage}
-                    onStory={selectStory}
-                    onCoverage={setCoverage}
-                    onReset={reset}
-                  />
+                  <Network size={15} /> Story graph
+                </button>
+              </div>
+              <span className="area-label">
+                <Layers2 size={14} />
+                {area.id === 'global'
+                  ? `${countries.length} countries`
+                  : area.name}
+              </span>
+            </div>
+            <div className="atlas-stage">
+              <div
+                className={
+                  view === 'map' ? 'map-view visible' : 'map-view hidden'
+                }
+                aria-hidden={view !== 'map'}
+                inert={view !== 'map'}
+              >
+                <AtlasMap
+                  area={area}
+                  resetKey={resetKey}
+                  focusKey={focusKey}
+                  stories={stories}
+                  selected={selected}
+                  coverage={selectedCoverage}
+                  onStory={selectStory}
+                  onCoverage={setCoverage}
+                  onReset={reset}
+                />
+              </div>
+              {view === 'graph' && (
+                <StoryGraph
+                  story={selected}
+                  selectedCoverage={selectedCoverage}
+                  onCoverage={setCoverage}
+                />
+              )}
+              {selectedCoverage && selected && (
+                <CoverageDetail
+                  coverage={selectedCoverage}
+                  sample={selected.sample}
+                  onClose={() => setCoverage(undefined)}
+                />
+              )}
+              {view === 'map' && selected && !selectedCoverage && (
+                <div className="selected-story">
+                  <span className="selected-icon">
+                    <Newspaper size={18} />
+                  </span>
+                  <div>
+                    <span className="eyebrow">
+                      {selected.coordinates
+                        ? 'SELECTED EPICENTER'
+                        : 'LOCATION UNRESOLVED'}
+                    </span>
+                    <h3>{selected.headline}</h3>
+                    <button onClick={() => setCoverage(selected.coverage[0])}>
+                      Explore coverage <ArrowUpRight size={14} />
+                    </button>
+                  </div>
                 </div>
-                {view === 'graph' && (
-                  <StoryGraph
-                    story={selected}
-                    selectedCoverage={selectedCoverage}
-                    onCoverage={setCoverage}
-                  />
-                )}
-                {selectedCoverage && selected && (
-                  <CoverageDetail
-                    coverage={selectedCoverage}
-                    sample={selected.sample}
-                    onClose={() => setCoverage(undefined)}
-                  />
-                )}
-                {view === 'map' && selected && !selectedCoverage && (
-                  <div className="selected-story">
-                    <span className="selected-icon">
-                      <Newspaper size={18} />
+              )}
+              {view === 'map' && !selection.country && !selected && (
+                <div className="explore-hint">
+                  <span className="hint-icon">
+                    <Globe2 size={19} />
+                  </span>
+                  <div>
+                    <strong>A world of perspectives</strong>
+                    <span>
+                      Choose a place above, or open a story from the news feed.
                     </span>
-                    <div>
-                      <span className="eyebrow">
-                        {selected.coordinates
-                          ? 'SELECTED EPICENTER'
-                          : 'LOCATION UNRESOLVED'}
-                      </span>
-                      <h3>{selected.headline}</h3>
-                      <button onClick={() => setCoverage(selected.coverage[0])}>
-                        Explore coverage <ArrowUpRight size={14} />
-                      </button>
-                    </div>
                   </div>
-                )}
-                {view === 'map' && !selection.country && !selected && (
-                  <div className="explore-hint">
-                    <span className="hint-icon">
-                      <Globe2 size={19} />
-                    </span>
-                    <div>
-                      <strong>A world of perspectives</strong>
-                      <span>
-                        Choose a place above, or open a story from the news
-                        feed.
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-              <div className="atlas-footer">
-                <span>
-                  <span className="legend-dot" />
-                  {mode === 'sample'
-                    ? 'Sample data · illustrative locations and connections'
-                    : 'Approximate event cities · unresolved reports stay in the feed'}
-                </span>
-                <span>
-                  OpenStreetMap / OpenFreeMap ·{' '}
-                  <a
-                    href="https://www.geonames.org/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    GeoNames
-                  </a>
-                </span>
-              </div>
-            </section>
+                </div>
+              )}
+            </div>
+            <div className="atlas-footer">
+              <span>
+                <span className="legend-dot" />
+                {mode === 'sample'
+                  ? 'Sample data · illustrative locations and connections'
+                  : 'Approximate event cities · unresolved reports stay in the feed'}
+              </span>
+              <span>
+                OpenStreetMap / OpenFreeMap ·{' '}
+                <a
+                  href="https://www.geonames.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  GeoNames
+                </a>
+              </span>
+            </div>
+          </section>
+          <div className="news-sidebar">
             <Feed
               {...feed}
+              overview={globalOverview}
               mode={mode}
               keyword={keyword}
               onKeyword={(value) => {
@@ -265,9 +265,9 @@ export default function App() {
               selectedId={selected?.id}
               onSelect={selectStory}
             />
+            <NewsSections onAboutPlace={() => setPlaceOpen(true)} />
           </div>
         </div>
-        {section !== 'latest' && <DevelopmentSection section={section} />}
         <footer className="page-footer">
           <span>
             EAGLE EYE<span className="footer-divider">/</span>A wider
@@ -276,6 +276,15 @@ export default function App() {
           <span>Public sources. Connected stories.</span>
         </footer>
       </main>
+      {placeOpen && (
+        <PlaceDetails
+          placeName={
+            selected?.eventLocation?.name ??
+            (area.id === 'global' ? undefined : area.name)
+          }
+          onClose={() => setPlaceOpen(false)}
+        />
+      )}
       {help && (
         <div className="modal-backdrop" onClick={() => setHelp(false)}>
           <section

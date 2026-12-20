@@ -198,6 +198,12 @@ test('Gateway cursor paging, article links and error recovery', async ({
   await page
     .getByRole('combobox', { name: 'Data source' })
     .selectOption('gateway')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .fill('Poland')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .press('Enter')
   await expect(page.locator('.feed-story')).toHaveCount(1)
   await expect(page.locator('.story-marker')).toHaveCount(0)
   await page.locator('.feed-story').click()
@@ -309,6 +315,12 @@ test('weekly publications exclude recollected old news and expire after paging',
     })
   })
   await page.goto('/')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .fill('Poland')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .press('Enter')
   await expect(page.locator('.feed-story')).toHaveCount(1)
   await expect(page.locator('.feed-story')).toContainText('expiring')
   await page.locator('.feed-story').click()
@@ -381,6 +393,12 @@ test('live approximate city markers preserve selection, pan and reset', async ({
     }),
   )
   await page.goto('/')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .fill('Poland')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .press('Enter')
   await expect(page.locator('.feed-story')).toHaveCount(2)
   await expect(page.locator('.atlas-map')).toHaveAttribute(
     'data-ready',
@@ -449,4 +467,54 @@ test('live approximate city markers preserve selection, pan and reset', async ({
     page.getByRole('heading', { name: 'Global overview' }),
   ).toBeVisible()
   await expect(page.locator('.epicenter')).toHaveCount(0)
+})
+
+test('global overview reserves top ten without presenting ordinary articles as ranked news', async ({
+  page,
+}) => {
+  await page.route('**/api/news?*', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            nationId: 'pl',
+            observation: {
+              id: 'ordinary-report',
+              rssItem: {
+                title: 'Ordinary unranked article',
+                pubDate: new Date().toISOString(),
+              },
+            },
+          },
+        ],
+        nextCursor: null,
+      },
+    }),
+  )
+  await page.goto('/')
+  const overview = page.getByRole('complementary', {
+    name: 'Top news',
+    exact: true,
+  })
+  await expect(overview).toContainText('In development')
+  await expect(overview).toContainText(
+    '10 hottest stories across all available countries',
+  )
+  await expect(page.locator('.feed-story')).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: 'Top news', exact: true }),
+  ).toHaveCount(0)
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .fill('Poland')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .press('Enter')
+  await expect(
+    page.getByRole('complementary', { name: 'Latest news', exact: true }),
+  ).toBeVisible()
+  await expect(page.locator('.feed-story')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Global view', exact: true }).click()
+  await expect(overview).toBeVisible()
+  await expect(page.locator('.feed-story')).toHaveCount(0)
 })

@@ -155,20 +155,31 @@ Visual references (fictional sample atlas, reduced motion enabled):
 [mobile](docs/screenshots/dashboard-mobile.jpg), and
 [story graph](docs/screenshots/dashboard-graph.jpg).
 
-## News and event sections
+## News and place sidebar
 
-The main navigation separates **Top news**, **Ongoing events**, **Latest news**,
-**History**, and **About the place**. Latest news remains the default and preserves the existing
-Gateway feed, search, map/graph selection and seven-day publication window.
-Switching sections retains the current latest-news filters and selected story.
+The default global view reserves the feed panel for the **10 hottest stories
+combined across all available countries**. This ranking is not wired yet: the
+panel shows **In development**, and no unranked articles or markers are presented
+as hottest news. Selecting a country/region/city or submitting a text search
+shows the existing **Latest news** feed instead. Clearing all filters restores
+the global overview. Top news is not a separate navigation section.
 
-Top news, Ongoing events, History and About the place currently show only
-**In development**. About the place is reserved for the selected place’s history,
-cultural facts and travel tips; it is separate from the news archive.
-They contain no mock events, ranking, inferred active status, or archive requests.
-This change prepares the frontend navigation only; no Gateway or backend wiring
-is added. Dev/prod server separation is deferred to a separate task; the requested
-future deployment mapping is develop → dev and main → production.
+Ongoing events and History are compact expandable rows beneath the feed. Opening them shows **In development**
+while the map and feed remain visible. On mobile, the sidebar stacks
+below the map. No separate page-level news navigation is shown.
 
-Section layout previews: [desktop](docs/screenshots/sections-desktop.jpg) and
-[mobile](docs/screenshots/sections-mobile.jpg).
+**About this place** opens a modal for the selected event city or selected area.
+It is reserved for local history, cultural facts and travel tips, separate from
+the news archive. For now it shows **In development**. Without a selected place,
+it prompts for a country, region or city. The modal supports Escape, backdrop and
+close-button dismissal, modal keyboard focus, and focus return to its trigger.
+
+No mock events, ranking, inferred active status, archive requests, or new API
+integration are added. Dev/prod server separation remains deferred; the requested
+future mapping is develop → dev and main → production.
+
+Sidebar previews: [global overview](docs/screenshots/global-overview.jpg),
+[desktop](docs/screenshots/sidebar-desktop.jpg),
+[mobile](docs/screenshots/sidebar-mobile.jpg),
+[place popup](docs/screenshots/place-dialog-desktop.jpg), and
+[mobile popup](docs/screenshots/place-dialog-mobile.jpg).
