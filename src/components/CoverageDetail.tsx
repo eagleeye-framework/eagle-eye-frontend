@@ -44,6 +44,25 @@ export function CoverageDetail({
         <span>{displayTime(coverage.publishedAt)}</span>
       </div>
       {coverage.summary && <p>{coverage.summary}</p>}
+      {coverage.eventLocation && (
+        <div className="location-note" role="note">
+          <strong>Approximate city location</strong>
+          <p>
+            {coverage.eventLocation.name},{' '}
+            {coverage.eventLocation.countryCode.toUpperCase()} · GeoNames city
+            center
+          </p>
+          <span>Possible event city, not an exact incident address.</span>
+          <details>
+            <summary>Why this location?</summary>
+            <p>
+              Matched in the{' '}
+              {coverage.eventLocation.evidence.field.toLowerCase()}:
+            </p>
+            <blockquote>{coverage.eventLocation.evidence.text}</blockquote>
+          </details>
+        </div>
+      )}
       {coverage.url && (
         <a
           className="article-link"

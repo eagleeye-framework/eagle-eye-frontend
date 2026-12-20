@@ -1,4 +1,5 @@
 import { cities, regions } from './areas'
+import { readEventLocation } from './eventLocation'
 import { sampleStories } from './sample'
 import { isRecentPublication } from './recency'
 import type { Coverage, DataMode, FeedPage, FeedQuery, Story } from './types'
@@ -56,6 +57,7 @@ export function observationToStory(value: unknown): Story {
   const source =
     text(publisher.name) ??
     (url ? new URL(url).hostname.replace(/^www\./, '') : 'Source not provided')
+  const eventLocation = readEventLocation(observation.eventLocation)
   const coverage: Coverage = {
     id,
     headline,
@@ -63,12 +65,15 @@ export function observationToStory(value: unknown): Story {
     summary,
     url,
     publishedAt,
+    eventLocation,
   }
   // requestedArea and publisher locations are provenance, not event coordinates.
   return {
     id,
     headline,
     category: 'World',
+    coordinates: eventLocation?.coordinates,
+    eventLocation,
     country: nationId,
     summary,
     publishedAt,

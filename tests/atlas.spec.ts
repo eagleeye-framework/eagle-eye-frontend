@@ -324,3 +324,129 @@ test('weekly publications exclude recollected old news and expire after paging',
     page.getByRole('region', { name: 'Coverage details' }),
   ).toHaveCount(0)
 })
+
+test('live approximate city markers preserve selection, pan and reset', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/api/news?*', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            nationId: 'pl',
+            observation: {
+              id: 'bielsko-live',
+              requestedArea: { scope: 'NATION', nationId: 'pl' },
+              rssItem: {
+                title: 'Szkolenie w Bielsku-Białej',
+                description: 'W Bielsku-Białej odbyło się szkolenie.',
+                pubDate: new Date(Date.now() - 60_000).toISOString(),
+                link: 'https://example.org/bielsko',
+              },
+              eventLocation: {
+                placeId: '3103402',
+                name: 'Bielsko-Biała',
+                countryCode: 'pl',
+                latitude: 49.8224,
+                longitude: 19.0469,
+                precision: 'CITY_CENTER',
+                evidence: {
+                  field: 'DESCRIPTION',
+                  ruleId: 'scheduled-event-before-place',
+                  text: 'W Bielsku-Białej odbyło się szkolenie.',
+                },
+              },
+            },
+          },
+          {
+            nationId: 'pl',
+            observation: {
+              id: 'unresolved-live',
+              requestedArea: {
+                scope: 'CITY',
+                nationId: 'pl',
+                cityId: 'katowice',
+              },
+              rssItem: {
+                title: 'Report without a supported event city',
+                pubDate: new Date(Date.now() - 60_000).toISOString(),
+              },
+              eventLocation: null,
+            },
+          },
+        ],
+        nextCursor: null,
+      },
+    }),
+  )
+  await page.goto('/')
+  await expect(page.locator('.feed-story')).toHaveCount(2)
+  await expect(page.locator('.atlas-map')).toHaveAttribute(
+    'data-ready',
+    'true',
+    { timeout: 60_000 },
+  )
+  await expect(page.locator('.story-marker')).toHaveCount(1)
+  await page
+    .locator('.feed-story')
+    .filter({ hasText: 'Szkolenie w Bielsku-Białej' })
+    .click()
+  await expect(page.locator('.atlas-map')).toHaveClass(/street-view/)
+  await expect(page.locator('.epicenter')).toHaveAttribute(
+    'data-story-id',
+    'bielsko-live',
+  )
+  await expect(
+    page.getByRole('region', { name: 'Coverage details' }),
+  ).toContainText('Approximate city location')
+  await page.getByText('Why this location?', { exact: true }).click()
+  await expect(page.locator('.location-note blockquote')).toContainText(
+    'W Bielsku-Białej',
+  )
+  await page.getByRole('button', { name: 'Close coverage details' }).click()
+  const marker = page.locator('.epicenter')
+  const before = await marker.boundingBox()
+  const bounds = await page.locator('.maplibregl-canvas').boundingBox()
+  if (!before || !bounds) throw new Error('Expected live marker and map')
+  await page.mouse.move(
+    bounds.x + bounds.width * 0.6,
+    bounds.y + bounds.height * 0.75,
+  )
+  await page.mouse.down()
+  await page.mouse.move(
+    bounds.x + bounds.width * 0.6 + 75,
+    bounds.y + bounds.height * 0.75 + 35,
+    { steps: 20 },
+  )
+  await page.mouse.up()
+  await expect
+    .poll(async () => Math.abs((await marker.boundingBox())!.x - before.x))
+    .toBeGreaterThan(35)
+  const panned = await marker.boundingBox()
+  await page.getByRole('button', { name: 'Refresh feed' }).click()
+  await expect(page.locator('.feed-story')).toHaveCount(2)
+  await expect(page.locator('.epicenter')).toHaveCount(1)
+  await expect
+    .poll(async () => Math.abs((await marker.boundingBox())!.x - panned!.x))
+    .toBeLessThan(5)
+  await page.getByRole('tab', { name: 'Story graph' }).click()
+  await expect(page.getByRole('region', { name: 'Story graph' })).toContainText(
+    'Szkolenie w Bielsku-Białej',
+  )
+  await page.getByRole('tab', { name: 'Map view' }).click()
+  await page.screenshot({ path: 'test-results/live-city-desktop.png' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const atlas = await page.locator('.atlas-panel').boundingBox()
+  const feed = await page.locator('.feed-panel').boundingBox()
+  expect(feed!.y).toBeGreaterThan(atlas!.y + atlas!.height - 1)
+  await page.screenshot({
+    path: 'test-results/live-city-mobile.png',
+    fullPage: true,
+  })
+  await page.getByRole('button', { name: 'Global view', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Global overview' }),
+  ).toBeVisible()
+  await expect(page.locator('.epicenter')).toHaveCount(0)
+})

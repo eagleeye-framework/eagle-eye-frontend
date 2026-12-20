@@ -1,5 +1,14 @@
 export type Coordinates = [longitude: number, latitude: number]
 
+export interface EventLocation {
+  placeId: string
+  name: string
+  countryCode: string
+  coordinates: Coordinates
+  precision: 'CITY_CENTER'
+  evidence: { field: 'TITLE' | 'DESCRIPTION'; ruleId: string; text: string }
+}
+
 export interface Coverage {
   id: string
   headline: string
@@ -8,6 +17,7 @@ export interface Coverage {
   summary?: string
   url?: string
   coordinates?: Coordinates
+  eventLocation?: EventLocation
 }
 
 export interface Story {
@@ -19,6 +29,7 @@ export interface Story {
   region?: string
   city?: string
   coordinates?: Coordinates
+  eventLocation?: EventLocation
   summary?: string
   publishedAt?: string
   coverage: Coverage[]
