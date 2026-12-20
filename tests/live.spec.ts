@@ -17,7 +17,7 @@ test('real Gateway search, coverage and continuation cursor', async ({
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
     .press('Enter')
-  await page.getByRole('searchbox', { name: 'Search signals' }).fill('Katowice')
+  await page.getByRole('searchbox', { name: 'Search news' }).fill('Katowice')
   const response = page.waitForResponse((response) => {
     const url = new URL(response.url())
     return (
@@ -39,7 +39,7 @@ test('real Gateway search, coverage and continuation cursor', async ({
   ).toHaveAttribute('href', /^https?:\/\//)
   await page.screenshot({ path: 'test-results/gateway-live.png' })
   await page.getByRole('button', { name: 'Close coverage details' }).click()
-  await page.getByRole('button', { name: 'Load more signals' }).click()
+  await page.getByRole('button', { name: 'Load more news' }).click()
   await expect
     .poll(() => page.locator('.feed-story').count())
     .toBeGreaterThan(count)

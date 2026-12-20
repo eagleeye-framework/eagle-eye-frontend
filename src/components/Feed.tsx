@@ -1,5 +1,5 @@
 import {
-  Activity,
+  CalendarDays,
   ChevronRight,
   RefreshCw,
   Search,
@@ -25,12 +25,12 @@ interface Props {
 
 export function Feed(props: Props) {
   return (
-    <aside className="feed-panel" aria-label="Latest signals">
+    <aside className="feed-panel" aria-label="Latest news">
       <div className="feed-heading">
         <div>
           <div className="eyebrow">THE WORLD, IN CONTEXT</div>
           <h2>
-            Latest signals<span>{props.stories.length}</span>
+            Latest news<span>{props.stories.length}</span>
           </h2>
         </div>
         <button
@@ -63,8 +63,8 @@ export function Feed(props: Props) {
           key={props.keyword}
           type="search"
           name="keyword"
-          aria-label="Search signals"
-          placeholder="Search signals…"
+          aria-label="Search news"
+          placeholder="Search news…"
           defaultValue={props.keyword}
         />
         <button type="submit" aria-label="Submit search">
@@ -73,12 +73,14 @@ export function Feed(props: Props) {
       </form>
       <div className="feed-context">
         <span>
-          <Activity size={13} />{' '}
+          <CalendarDays size={13} />{' '}
           {props.mode === 'sample'
-            ? 'Sample observations'
+            ? 'Sample stories'
             : 'Published in the last 7 days'}
         </span>
-        <span>{props.mode === 'sample' ? '19 DEC 2026' : 'AUTO · 60S'}</span>
+        <span>
+          {props.mode === 'sample' ? '19 DEC 2026' : 'Refreshes every minute'}
+        </span>
       </div>
       <div
         className="feed-list"
@@ -88,7 +90,7 @@ export function Feed(props: Props) {
         {props.status === 'loading' && (
           <div className="feed-state">
             <RefreshCw className="spin" size={25} />
-            <h3>Gathering signals</h3>
+            <h3>Loading news</h3>
             <p>Connecting to the selected feed.</p>
           </div>
         )}
@@ -105,10 +107,10 @@ export function Feed(props: Props) {
         {props.status === 'ready' && props.stories.length === 0 && (
           <div className="feed-state">
             <Search size={27} />
-            <h3>No signals here yet</h3>
+            <h3>No matching news</h3>
             <p>
               {props.mode === 'gateway'
-                ? 'No articles published in the last 7 days match this search.'
+                ? 'No articles from the past week match this search. Try another place or a broader search.'
                 : 'Try a wider area or another search.'}
             </p>
             {props.keyword && (
@@ -140,7 +142,7 @@ export function Feed(props: Props) {
               <h3>{story.headline}</h3>
               <p>
                 {story.summary ??
-                  'Open this observation to explore the available coverage.'}
+                  'Open this story to read the available coverage.'}
               </p>
               <div className="story-bottom">
                 <span>
@@ -172,7 +174,7 @@ export function Feed(props: Props) {
             disabled={props.loadingMore}
             onClick={props.loadMore}
           >
-            {props.loadingMore ? 'Loading…' : 'Load more signals'}
+            {props.loadingMore ? 'Loading…' : 'Load more news'}
           </button>
         )}
       </div>

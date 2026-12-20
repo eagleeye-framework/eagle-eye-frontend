@@ -1,4 +1,4 @@
-import { Network, Radio } from 'lucide-react'
+import { Network, Newspaper } from 'lucide-react'
 import type { Coverage, Story } from '../data/types'
 
 export function StoryGraph({
@@ -15,7 +15,7 @@ export function StoryGraph({
       <div className="graph-empty">
         <Network size={40} strokeWidth={1} />
         <h2>A different view of the story</h2>
-        <p>Select a signal to explore its coverage connections.</p>
+        <p>Select a news story to explore its coverage.</p>
       </div>
     )
   const positions = [
@@ -32,7 +32,7 @@ export function StoryGraph({
         <p>
           {story.sample
             ? 'Illustrative coverage connections'
-            : 'Available coverage for this observation'}
+            : 'Original coverage for this story'}
         </p>
       </div>
       <svg
@@ -54,7 +54,7 @@ export function StoryGraph({
       </svg>
       <div className="graph-epicenter">
         <span className="graph-pulse">
-          <Radio size={25} />
+          <Newspaper size={25} />
         </span>
         <span className="eyebrow">SELECTED STORY</span>
         <h3>{story.headline}</h3>
@@ -81,7 +81,7 @@ export function StoryGraph({
         <span className="legend-dot" />
         {story.coverage.length} connected{' '}
         {story.coverage.length === 1 ? 'source' : 'sources'}
-        {!story.sample && ' · related-story grouping awaits implementation'}
+        {!story.sample && ' · original coverage'}
       </div>
     </div>
   )

@@ -82,7 +82,7 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
         setError(
           failure instanceof Error
             ? failure.message
-            : 'Unable to load more signals.',
+            : 'Unable to load more news.',
         )
     } finally {
       if (pageActive.current === controller) {

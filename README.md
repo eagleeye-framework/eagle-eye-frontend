@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open the printed localhost URL. Gateway feed is selected by default. Choose **Sample atlas** for the fictional
+Open the printed localhost URL. Live news is selected by default. Choose **Sample atlas** for the fictional
 Portugal demonstration, which runs without a backend. Development proxies `/api` to
 `http://127.0.0.1:9080`; APISIX must route `/api/news` to Gateway. Use `.env.example`
 as a local `.env` to set the development proxy target to an SSH-forwarded port,
@@ -26,7 +26,7 @@ these values at build time. All `VITE_` variables are exposed to visitors.
 - **Sample atlas** contains clearly labeled fictional observations, timestamps,
   coverage groups and illustrative coordinates. Portugal → Porto District → Porto
   is the primary interaction demonstration. Sample sources have no article URLs.
-- **Gateway feed** uses `GET /api/news`, optional `nationId`, `keyword`, `size=20`
+- **Live news** uses `GET /api/news`, optional `nationId`, `keyword`, `size=20`
   and the returned opaque `nextCursor`. It preserves country provenance and
   presents article links, source names, timestamps and summaries when supplied.
 - The Gateway currently serves Poland and Italy. Its records contain no resolved
@@ -102,7 +102,7 @@ known parent view until resolved geographic coordinates are available. Countries
 are matched against the configured country services. A city can be searched after
 choosing a country, and choosing a known city fills in its parent region.
 
-## Current live signals
+## Current live news
 
 The live feed shows articles published within the last rolling seven days, using
 RSS `pubDate` or provider `published_at` / `publishedAt`, including timezone offsets.
@@ -139,3 +139,18 @@ No external geocoding credentials are required. The sample atlas remains labeled
 fictional data. Multiple reports in one city share its approximate point; clustering
 is not part of this change. Deploy the companion country API change to supply locations;
 older API responses without the field remain supported.
+
+## Dashboard presentation
+
+The atlas toolbar contains the single Map view / Story graph switch on desktop
+and mobile. The header has no account avatar until accounts are available.
+News headings, search and status messages use plain news terminology.
+Slate surfaces use lavender for controls, teal for location search, coral for the
+selected story, and colored category labels. These colors do not indicate source
+verification or alert severity. Sample stories remain labeled, and live news
+continues to use the Gateway and the rolling seven-day publication window.
+
+Visual references (fictional sample atlas, reduced motion enabled):
+[desktop](docs/screenshots/dashboard-desktop.jpg),
+[mobile](docs/screenshots/dashboard-mobile.jpg), and
+[story graph](docs/screenshots/dashboard-graph.jpg).

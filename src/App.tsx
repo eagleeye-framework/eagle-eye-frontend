@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowUpRight,
-  ChevronRight,
   CircleHelp,
   Globe2,
   Layers2,
   Map,
   Network,
-  Radio,
+  Newspaper,
   X,
 } from 'lucide-react'
 import { AreaSelectors } from './components/AreaSelectors'
@@ -86,16 +85,10 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar" inert={help}>
         <Brand />
-        <nav className="top-nav" aria-label="Primary navigation">
-          <button className="active" onClick={() => chooseView('map')}>
-            <Globe2 size={16} /> Explore
-          </button>
-          <button onClick={() => chooseView('graph')}>
-            <Network size={16} /> Story graph
-          </button>
-        </nav>
         <div className="topbar-right">
-          <span className="workspace-label">PUBLIC INTELLIGENCE</span>
+          <span className="workspace-label">
+            <Globe2 size={14} /> OPEN-SOURCE NEWS
+          </span>
           <button
             className="icon-button"
             aria-label="About this atlas"
@@ -103,21 +96,21 @@ export default function App() {
           >
             <CircleHelp size={20} />
           </button>
-          <span className="avatar" aria-label="Public workspace">
-            EE
-          </span>
         </div>
       </header>
       <main inert={help}>
         <div className="page-heading">
           <div>
             <div className="breadcrumb">
-              Workspace <ChevronRight size={12} /> <span>Explore</span>
+              <span className="heading-dot" /> WORLD NEWS, LOCAL CONTEXT
             </div>
             <h1>
-              Explore the news atlas<span>.</span>
+              The world, in context<span>.</span>
             </h1>
-            <p>Follow news by place and explore related coverage.</p>
+            <p>
+              Discover the past week’s news. Explore the places behind the
+              headlines.
+            </p>
           </div>
           <label className="data-mode">
             <span className={`status-dot ${mode}`} />
@@ -131,7 +124,7 @@ export default function App() {
               }}
             >
               <option value="sample">Sample atlas</option>
-              <option value="gateway">Gateway feed</option>
+              <option value="gateway">Live news</option>
             </select>
           </label>
         </div>
@@ -203,7 +196,7 @@ export default function App() {
               {view === 'map' && selected && !selectedCoverage && (
                 <div className="selected-story">
                   <span className="selected-icon">
-                    <Radio size={18} />
+                    <Newspaper size={18} />
                   </span>
                   <div>
                     <span className="eyebrow">
@@ -225,7 +218,9 @@ export default function App() {
                   </span>
                   <div>
                     <strong>A world of perspectives</strong>
-                    <span>Choose a place above, or follow a signal.</span>
+                    <span>
+                      Choose a place above, or open a story from the news feed.
+                    </span>
                   </div>
                 </div>
               )}
@@ -289,15 +284,15 @@ export default function App() {
             <Brand />
             <h2>Explore the world in context.</h2>
             <p>
-              The sample atlas contains fictional stories and illustrative
-              coverage locations. Select Portugal, Porto District, then Porto to
-              explore street-level connections.
+              Browse recent news from connected public sources. Search by
+              country, region or city, then select an article to explore its
+              source and location context.
             </p>
             <p>
-              Gateway mode shows possible event cities supported by the country
-              service's location rules. Live markers use approximate GeoNames
-              city centers, not exact incident addresses. Ambiguous reports stay
-              in the feed. Related-story groups are not yet provided.
+              Live news shows possible event cities identified in article text.
+              Live markers use approximate GeoNames city centers, not exact
+              incident addresses. Ambiguous reports stay in the feed. Each live
+              story currently shows its original source.
             </p>
             <button className="primary-button" onClick={() => setHelp(false)}>
               Back to exploring
