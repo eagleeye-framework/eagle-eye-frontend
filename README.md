@@ -154,3 +154,21 @@ Visual references (fictional sample atlas, reduced motion enabled):
 [desktop](docs/screenshots/dashboard-desktop.jpg),
 [mobile](docs/screenshots/dashboard-mobile.jpg), and
 [story graph](docs/screenshots/dashboard-graph.jpg).
+
+## News and event sections
+
+The main navigation separates **Top news**, **Ongoing events**, **Latest news**,
+**History**, and **About the place**. Latest news remains the default and preserves the existing
+Gateway feed, search, map/graph selection and seven-day publication window.
+Switching sections retains the current latest-news filters and selected story.
+
+Top news, Ongoing events, History and About the place currently show only
+**In development**. About the place is reserved for the selected place’s history,
+cultural facts and travel tips; it is separate from the news archive.
+They contain no mock events, ranking, inferred active status, or archive requests.
+This change prepares the frontend navigation only; no Gateway or backend wiring
+is added. Dev/prod server separation is deferred to a separate task; the requested
+future deployment mapping is develop → dev and main → production.
+
+Section layout previews: [desktop](docs/screenshots/sections-desktop.jpg) and
+[mobile](docs/screenshots/sections-mobile.jpg).
