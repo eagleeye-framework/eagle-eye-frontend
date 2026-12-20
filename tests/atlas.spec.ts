@@ -214,3 +214,40 @@ test('Gateway cursor paging, article links and error recovery', async ({
     page.getByRole('heading', { name: 'No signals here yet' }),
   ).toBeVisible()
 })
+
+test('Poland locality selections send the selected Polish names to Gateway', async ({
+  page,
+}) => {
+  await page.route('**/api/news?*', (route) =>
+    route.fulfill({ json: { items: [], nextCursor: null } }),
+  )
+  const expectPolishSearch = (keyword: string) =>
+    page.waitForRequest((request) => {
+      const url = new URL(request.url())
+      return (
+        url.pathname === '/api/news' &&
+        url.searchParams.get('nationId') === 'pl' &&
+        url.searchParams.get('keyword') === keyword
+      )
+    })
+  await page.goto('/')
+  const country = page.getByRole('combobox', { name: 'Country', exact: true })
+  const region = page.getByRole('combobox', { name: 'Region', exact: true })
+  const city = page.getByRole('combobox', { name: 'City', exact: true })
+  await country.selectOption('pl')
+  await expect(region.locator('option')).toHaveCount(17)
+  const regionRequest = expectPolishSearch('Pomorskie')
+  await region.selectOption('pomorskie')
+  await regionRequest
+  await expect(city.locator('option', { hasText: 'Gdynia' })).toHaveCount(1)
+  await expect(city.locator('option', { hasText: 'Kraków' })).toHaveCount(0)
+  const cityRequest = expectPolishSearch('Gdańsk')
+  await city.selectOption('gdansk')
+  await cityRequest
+  await expect(
+    page.getByRole('heading', { name: 'Gdańsk', exact: true }),
+  ).toBeVisible()
+  await region.selectOption('malopolskie')
+  await expect(city).toHaveValue('')
+  await expect(city.locator('option', { hasText: 'Kraków' })).toHaveCount(1)
+})
