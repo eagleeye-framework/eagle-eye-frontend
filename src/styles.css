@@ -219,6 +219,90 @@ select option {
   background: var(--teal);
   box-shadow: 0 0 0 4px #70dfca12;
 }
+/* Keep section navigation separate from the atlas map/graph switch. */
+.news-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--border);
+}
+.news-sections button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #b6c3d7;
+  font-size: 13px;
+}
+.news-sections button:hover:not([aria-pressed='true']) {
+  background: #1c293d;
+}
+.news-sections button[aria-pressed='true'] {
+  color: #eee5ff;
+  background: #352e51;
+  border-color: #79649e;
+}
+.latest-news-view[hidden],
+.data-mode[hidden] {
+  display: none;
+}
+.development-section {
+  min-height: 380px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 48px 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel);
+  text-align: center;
+}
+.development-icon {
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 22px;
+  border: 1px solid #625180;
+  border-radius: 18px;
+  background: #302943;
+  color: var(--lavender);
+}
+.development-section h2 {
+  max-width: 24ch;
+  font-size: 25px;
+  font-weight: 550;
+  letter-spacing: -0.5px;
+}
+.development-section p {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 15px;
+}
+@media (max-width: 560px) {
+  .news-sections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .news-sections button {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+  .news-sections button:last-child {
+    grid-column: 1 / -1;
+  }
+  .development-section {
+    min-height: 330px;
+  }
+}
 .area-bar {
   min-height: 77px;
   display: flex;
