@@ -276,7 +276,7 @@ test('Poland locality selections send the selected Polish names to Gateway', asy
   ).toBeVisible()
 })
 
-test('daily publications exclude recollected old news and expire after paging', async ({
+test('weekly publications exclude recollected old news and expire after paging', async ({
   page,
 }) => {
   const now = new Date('2026-12-20T12:00:00Z')
@@ -288,7 +288,7 @@ test('daily publications exclude recollected old news and expire after paging', 
     const dates = continuation
       ? [['recent', '2026-12-20T11:00:00Z']]
       : [
-          ['expiring', 'Sat, 19 Dec 2026 13:00:30 +0100'],
+          ['expiring', 'Sun, 13 Dec 2026 13:00:30 +0100'],
           ['recollected-old', 'Thu, 10 Dec 2026 08:10:00 +0100'],
           ['undated', undefined],
           ['invalid', 'bad date'],
