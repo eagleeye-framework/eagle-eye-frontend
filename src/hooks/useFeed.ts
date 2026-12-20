@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchFeed } from '../data/adapter'
+import { isDailyPublication } from '../data/recency'
 import type { DataMode, FeedQuery, Story } from '../data/types'
 
 export function useFeed(mode: DataMode, query: FeedQuery) {
@@ -9,6 +10,7 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [revision, setRevision] = useState(0)
+  const [now, setNow] = useState(Date.now)
   const pageActive = useRef<AbortController | null>(null)
   const queryKey = JSON.stringify(query)
   const paged = useRef(false)
@@ -31,6 +33,7 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
     )
       .then((page) => {
         if (controller.signal.aborted) return
+        setNow(Date.now())
         setStories(page.stories)
         setNextCursor(page.nextCursor)
         setStatus('ready')
@@ -53,6 +56,7 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
   useEffect(() => {
     if (mode !== 'gateway') return
     const timer = window.setInterval(() => {
+      setNow(Date.now())
       if (!document.hidden && !paged.current && !pageActive.current)
         setRevision((value) => value + 1)
     }, 60_000)
@@ -70,6 +74,7 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
       const page = await fetchFeed(mode, query, nextCursor, controller.signal)
       if (controller.signal.aborted) return
       paged.current = true
+      setNow(Date.now())
       setStories((current) => [...current, ...page.stories])
       setNextCursor(page.nextCursor)
     } catch (failure) {
@@ -87,5 +92,17 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
     }
   }
 
-  return { stories, status, error, nextCursor, loadingMore, refresh, loadMore }
+  const visibleStories =
+    mode === 'gateway'
+      ? stories.filter((story) => isDailyPublication(story.publishedAt, now))
+      : stories
+  return {
+    stories: visibleStories,
+    status,
+    error,
+    nextCursor,
+    loadingMore,
+    refresh,
+    loadMore,
+  }
 }

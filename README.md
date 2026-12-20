@@ -102,16 +102,18 @@ known parent view until resolved geographic coordinates are available. Countries
 are matched against the configured country services. A city can be searched after
 choosing a country, and choosing a known city fills in its parent region.
 
-## Automatic releases
+## Daily live signals
 
-Every update to `main` runs CI verification and publishes the verified artifact
-through the pinned `eagle-eye-actions/release` action. The next stable patch tag is
-selected from the commit's history, starting at `v0.1.0`. Explicit stable
-`vMAJOR.MINOR.PATCH` tag pushes select that version instead. Release runs share a
-repository-wide concurrency group; reruns preserve existing releases.
+The live feed shows articles published within the last rolling 24 hours, using
+RSS `pubDate` or provider `published_at` / `publishedAt`, including timezone offsets.
+Recent collection does not make an older article current. Missing, invalid,
+timezone-free and future publication dates are excluded from the daily view.
+Original upstream timestamps and Mongo history remain unchanged.
 
-Write reviewed notes in `docs/releases/<tag>.md` before merging. Otherwise GitHub
-generates notes from merged PRs using `.github/release.yml`. The shared action owns
-versioning, download, packaging and publication; this repository owns verification,
-triggers and project-specific notes. Releases identify the verified commit; build
-filenames and application version fields remain those produced by that commit.
+The adapter filters every page and the displayed stories expire on the 60-second
+refresh tick, including after loading more pages. Map and graph selections use the
+same filtered stories. A page may be empty while a continuation cursor still exists;
+use Load more to inspect subsequent observations. This is a frontend view filter;
+the country API still uses collection time and may return older publications.
+The sample atlas remains an explicitly labeled, fixed fictional demonstration.
+A separate history browsing section remains planned.
