@@ -97,8 +97,13 @@ that filter. Region changes clear the city selection.
 
 Region and city fields also accept names outside the curated suggestions. These
 are sent as locality keywords to the existing Gateway, where Eagle Eye performs
-place and rule matching. For these additional names, the map retains the nearest
-known parent view until resolved geographic coordinates are available. Countries
+place and rule matching. Live city and region navigation now resolves names against the imported country
+place registry through `GET /api/places`; it is not limited to curated suggestions.
+Imported aliases and configured inflections work for any imported locality.
+Country, type and optional selected-region scoping prevent cross-country matches.
+One coordinate-bearing result centers the map. Multiple results require an explicit
+map-location choice, while missing coordinates, no matches and service failures
+leave the map at its nearest known parent with a compact status message. Countries
 are matched against the configured country services. A city can be searched after
 choosing a country, and choosing a known city fills in its parent region.
 
@@ -174,8 +179,8 @@ the news archive. For now it shows **In development**. Without a selected place,
 it prompts for a country, region or city. The modal supports Escape, backdrop and
 close-button dismissal, modal keyboard focus, and focus return to its trigger.
 
-No mock events, ranking, inferred active status, archive requests, or new API
-integration are added. Dev/prod server separation remains deferred; the requested
+No mock events, ranking, inferred active status or archive requests are added.
+The general place-lookup integration described below supports map navigation only. Dev/prod server separation remains deferred; the requested
 future mapping is develop → dev and main → production.
 
 Sidebar previews: [global overview](docs/screenshots/global-overview.jpg),
@@ -183,3 +188,22 @@ Sidebar previews: [global overview](docs/screenshots/global-overview.jpg),
 [mobile](docs/screenshots/sidebar-mobile.jpg),
 [place popup](docs/screenshots/place-dialog-desktop.jpg), and
 [mobile popup](docs/screenshots/place-dialog-mobile.jpg).
+
+## General place navigation rollout
+
+Deploy the companion country API and Gateway place-lookup changes before this UI.
+The lookup uses the existing public `/api/` proxy and requires GeoNames imports
+for each country; there is no external geocoder or per-city frontend patch.
+If APISIX routes API paths explicitly, forward GET `/api/places` to Gateway.
+Curated areas remain optional suggestions and support the separate sample atlas.
+Unknown spellings absent from the registry cannot be resolved automatically.
+
+Lookup requests are canceled and keyed by the current country/region/city selection.
+Their results do not recenter on news refresh. Registry coordinates are navigation
+context only: they never add article markers. Live news does not auto-select an
+unrelated report when a city is searched; explicit story selection still focuses
+its independently supported event city. Selecting a same-named map candidate does
+not claim that every keyword-search result happened there.
+
+Registry lookup visual previews (intercepted GeoNames response, empty news feed):
+[desktop](docs/screenshots/registry-place-desktop.jpg), [mobile](docs/screenshots/registry-place-mobile.jpg).

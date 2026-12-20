@@ -72,9 +72,18 @@ export const globalView: Area = {
 }
 
 export function selectedArea(selection: Selection): Area {
+  const countryRegions = regions.filter(
+    (area) => area.parent === selection.country,
+  )
+  const regionIds = new Set(countryRegions.map((area) => area.id))
   return (
-    cities.find((area) => area.id === selection.city) ??
-    regions.find((area) => area.id === selection.region) ??
+    cities.find(
+      (area) =>
+        area.id === selection.city &&
+        regionIds.has(area.parent ?? '') &&
+        (!selection.region || area.parent === selection.region),
+    ) ??
+    countryRegions.find((area) => area.id === selection.region) ??
     countries.find((area) => area.id === selection.country) ??
     globalView
   )
