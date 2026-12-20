@@ -40,6 +40,7 @@ export interface FeedPage {
 export type DataMode = 'sample' | 'gateway'
 
 export interface Area {
+  aliases?: string[]
   id: string
   name: string
   center: Coordinates

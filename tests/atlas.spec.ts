@@ -29,13 +29,18 @@ test('globe to Porto, coverage, graph, anchored panning and reset', async ({
 
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
-    .selectOption('pt')
+    .fill('Portugal')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .press('Enter')
   await page
     .getByRole('combobox', { name: 'Region', exact: true })
-    .selectOption('porto-district')
+    .fill('Porto District')
   await page
-    .getByRole('combobox', { name: 'City', exact: true })
-    .selectOption('porto')
+    .getByRole('combobox', { name: 'Region', exact: true })
+    .press('Enter')
+  await page.getByRole('combobox', { name: 'City', exact: true }).fill('Porto')
+  await page.getByRole('combobox', { name: 'City', exact: true }).press('Enter')
   await expect(page.locator('.atlas-map')).toHaveClass(/street-view/)
   await expect(page.locator('.epicenter')).toBeVisible()
   await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText(
@@ -113,13 +118,18 @@ test('mobile layout, reduced motion and empty search', async ({ page }) => {
     .selectOption('sample')
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
-    .selectOption('pt')
+    .fill('Portugal')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .press('Enter')
   await page
     .getByRole('combobox', { name: 'Region', exact: true })
-    .selectOption('porto-district')
+    .fill('Porto District')
   await page
-    .getByRole('combobox', { name: 'City', exact: true })
-    .selectOption('porto')
+    .getByRole('combobox', { name: 'Region', exact: true })
+    .press('Enter')
+  await page.getByRole('combobox', { name: 'City', exact: true }).fill('Porto')
+  await page.getByRole('combobox', { name: 'City', exact: true }).press('Enter')
   await expect(page.locator('.atlas-map')).toHaveAttribute(
     'data-ready',
     'true',
@@ -234,20 +244,34 @@ test('Poland locality selections send the selected Polish names to Gateway', asy
   const country = page.getByRole('combobox', { name: 'Country', exact: true })
   const region = page.getByRole('combobox', { name: 'Region', exact: true })
   const city = page.getByRole('combobox', { name: 'City', exact: true })
-  await country.selectOption('pl')
-  await expect(region.locator('option')).toHaveCount(17)
+  await country.fill('Polska')
+  await country.press('Enter')
+  const zielonaRequest = expectPolishSearch('Zielona Góra')
+  await city.fill('zielona gora')
+  await city.press('Enter')
+  await zielonaRequest
+  await expect(city).toHaveValue('Zielona Góra')
+  const customRequest = expectPolishSearch('Sulejówek')
+  await city.fill('Sulejówek')
+  await city.press('Enter')
+  await customRequest
+  await expect(city).toHaveValue('Sulejówek')
   const regionRequest = expectPolishSearch('Pomorskie')
-  await region.selectOption('pomorskie')
+  await region.fill('pomorskie')
+  await region.press('Enter')
   await regionRequest
-  await expect(city.locator('option', { hasText: 'Gdynia' })).toHaveCount(1)
-  await expect(city.locator('option', { hasText: 'Kraków' })).toHaveCount(0)
   const cityRequest = expectPolishSearch('Gdańsk')
-  await city.selectOption('gdansk')
+  await city.fill('gdansk')
+  await city.press('Enter')
   await cityRequest
   await expect(
     page.getByRole('heading', { name: 'Gdańsk', exact: true }),
   ).toBeVisible()
-  await region.selectOption('malopolskie')
+  await region.fill('malopolskie')
+  await region.press('Enter')
   await expect(city).toHaveValue('')
-  await expect(city.locator('option', { hasText: 'Kraków' })).toHaveCount(1)
+  await city.fill('krak')
+  await expect(
+    page.getByRole('option', { name: 'Kraków', exact: true }),
+  ).toBeVisible()
 })

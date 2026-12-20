@@ -109,7 +109,9 @@ export async function fetchFeed(
   if (query.country) params.set('nationId', query.country)
   const areaKeyword =
     cities.find((area) => area.id === query.city)?.name ??
-    regions.find((area) => area.id === query.region)?.name
+    (query.city ||
+      regions.find((area) => area.id === query.region)?.name ||
+      query.region)
   const keyword = areaKeyword || query.keyword.trim()
   if (keyword) params.set('keyword', keyword)
   if (cursor) params.set('cursor', cursor)

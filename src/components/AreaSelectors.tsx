@@ -1,6 +1,7 @@
-import { ChevronDown, MapPin, RotateCcw } from 'lucide-react'
+import { MapPin, RotateCcw } from 'lucide-react'
 import { cities, countries, regions } from '../data/areas'
 import type { Selection } from '../data/types'
+import { AreaSearch } from './AreaSearch'
 
 interface Props {
   selection: Selection
@@ -9,73 +10,57 @@ interface Props {
 }
 
 export function AreaSelectors({ selection, onChange, onReset }: Props) {
+  const countryRegions = regions.filter(
+    (area) => area.parent === selection.country,
+  )
+  const regionIds = new Set(countryRegions.map((area) => area.id))
+  const countryCities = cities.filter((area) =>
+    regionIds.has(area.parent ?? ''),
+  )
   return (
     <div className="area-bar">
       <MapPin className="area-pin" size={19} aria-hidden="true" />
       <div className="area-selects">
-        <label className="area-select">
-          <span>Country</span>
-          <select
-            aria-label="Country"
-            value={selection.country}
-            onChange={(event) =>
-              onChange({ country: event.target.value, region: '', city: '' })
-            }
-          >
-            <option value="">All countries</option>
-            {countries.map((area) => (
-              <option key={area.id} value={area.id}>
-                {area.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={16} aria-hidden="true" />
-        </label>
-        <label className="area-select">
-          <span>Region</span>
-          <select
-            aria-label="Region"
-            value={selection.region}
-            disabled={!selection.country}
-            onChange={(event) =>
-              onChange({ ...selection, region: event.target.value, city: '' })
-            }
-          >
-            <option value="">All regions</option>
-            {regions
-              .filter((area) => area.parent === selection.country)
-              .map((area) => (
-                <option key={area.id} value={area.id}>
-                  {area.name}
-                </option>
-              ))}
-          </select>
-          <ChevronDown size={16} aria-hidden="true" />
-        </label>
-        <label className="area-select">
-          <span>City</span>
-          <select
-            aria-label="City"
-            value={selection.city}
-            disabled={!selection.region}
-            onChange={(event) =>
-              onChange({ ...selection, city: event.target.value })
-            }
-          >
-            <option value="">All cities</option>
-            {cities
-              .filter((area) => area.parent === selection.region)
-              .map((area) => (
-                <option key={area.id} value={area.id}>
-                  {area.name}
-                </option>
-              ))}
-          </select>
-          <ChevronDown size={16} aria-hidden="true" />
-        </label>
+        <AreaSearch
+          key={`country-${selection.country}`}
+          label="Country"
+          value={selection.country}
+          areas={countries}
+          onSelect={(country) => onChange({ country, region: '', city: '' })}
+        />
+        <AreaSearch
+          key={`region-${selection.country}-${selection.region}`}
+          label="Region"
+          value={selection.region}
+          areas={countryRegions}
+          disabled={!selection.country}
+          allowCustom
+          onSelect={(region) => onChange({ ...selection, region, city: '' })}
+        />
+        <AreaSearch
+          key={`city-${selection.country}-${selection.region}-${selection.city}`}
+          label="City"
+          value={selection.city}
+          areas={
+            selection.region
+              ? countryCities.filter((area) => area.parent === selection.region)
+              : countryCities
+          }
+          disabled={!selection.country}
+          allowCustom
+          onSelect={(city) => {
+            const match = countryCities.find((area) => area.id === city)
+            onChange({
+              ...selection,
+              region: match?.parent ?? selection.region,
+              city,
+            })
+          }}
+        />
       </div>
       <button className="reset-button" onClick={onReset}>
-        <RotateCcw size={15} /> <span>Global view</span>
+        <RotateCcw size={15} />
+        <span>Global view</span>
       </button>
     </div>
   )

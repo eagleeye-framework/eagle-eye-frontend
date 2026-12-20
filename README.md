@@ -86,3 +86,18 @@ docker compose -f compose.eagle-eye-frontend.yaml up -d --build
 
 The approved preview required sign-in during implementation. The supplied
 design and interaction requirements are the visual reference.
+
+## Geographic text search
+
+Country, region and city fields accept typed searches and keyboard selection.
+Suggestions ignore accents, letter case and hyphen/space differences. For example,
+`Polska` selects Poland and `zielona gora` matches `Zielona Góra`. Press Enter or
+click a suggestion to apply the search. Clear the field and press Enter to remove
+that filter. Region changes clear the city selection.
+
+Region and city fields also accept names outside the curated suggestions. These
+are sent as locality keywords to the existing Gateway, where Eagle Eye performs
+place and rule matching. For these additional names, the map retains the nearest
+known parent view until resolved geographic coordinates are available. Countries
+are matched against the configured country services. A city can be searched after
+choosing a country, and choosing a known city fills in its parent region.

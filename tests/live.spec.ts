@@ -13,7 +13,10 @@ test('real Gateway search, coverage and continuation cursor', async ({
   )
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
-    .selectOption('pl')
+    .fill('Poland')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .press('Enter')
   await page.getByRole('searchbox', { name: 'Search signals' }).fill('Katowice')
   const response = page.waitForResponse((response) => {
     const url = new URL(response.url())
