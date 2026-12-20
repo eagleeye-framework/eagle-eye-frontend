@@ -101,3 +101,17 @@ place and rule matching. For these additional names, the map retains the nearest
 known parent view until resolved geographic coordinates are available. Countries
 are matched against the configured country services. A city can be searched after
 choosing a country, and choosing a known city fills in its parent region.
+
+## Automatic releases
+
+Every update to `main` runs CI verification and publishes the verified artifact
+through the pinned `eagle-eye-actions/release` action. The next stable patch tag is
+selected from the commit's history, starting at `v0.1.0`. Explicit stable
+`vMAJOR.MINOR.PATCH` tag pushes select that version instead. Release runs share a
+repository-wide concurrency group; reruns preserve existing releases.
+
+Write reviewed notes in `docs/releases/<tag>.md` before merging. Otherwise GitHub
+generates notes from merged PRs using `.github/release.yml`. The shared action owns
+versioning, download, packaging and publication; this repository owns verification,
+triggers and project-specific notes. Releases identify the verified commit; build
+filenames and application version fields remain those produced by that commit.
