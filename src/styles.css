@@ -2029,3 +2029,53 @@ select option {
 .atlas-footer a {
   color: inherit;
 }
+
+/* Lookup status stays compact; choosing a registry place never adds an event marker. */
+.place-lookup-notice {
+  margin: -8px 0 18px;
+  padding: 10px 14px;
+  border: 1px solid #3b5064;
+  border-radius: 9px;
+  background: #192b3a;
+  color: #b9c9dd;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.place-lookup-notice > p {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.place-lookup-notice > p > button {
+  color: var(--lavender);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.place-lookup-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.place-lookup-choices button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid #4d617a;
+  border-radius: 7px;
+  background: #202f45;
+  text-align: left;
+}
+.place-lookup-choices strong,
+.place-lookup-choices small {
+  display: block;
+}
+.place-lookup-choices small {
+  color: var(--muted);
+  font-size: 11px;
+}

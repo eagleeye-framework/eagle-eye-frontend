@@ -234,6 +234,24 @@ test('Gateway cursor paging, article links and error recovery', async ({
 test('Poland locality selections send the selected Polish names to Gateway', async ({
   page,
 }) => {
+  await page.route('**/api/places?*', (route) => {
+    const url = new URL(route.request().url())
+    const matches =
+      url.searchParams.get('keyword') === 'Gdańsk'
+        ? [
+            {
+              id: '3099434',
+              name: 'Gdańsk',
+              countryCode: 'pl',
+              type: 'LOCALITY',
+              latitude: 54.352,
+              longitude: 18.646,
+              context: ['Pomorskie'],
+            },
+          ]
+        : []
+    return route.fulfill({ json: { matches, hasMore: false } })
+  })
   await page.route('**/api/news?*', (route) =>
     route.fulfill({ json: { items: [], nextCursor: null } }),
   )
@@ -517,4 +535,62 @@ test('global overview reserves top ten without presenting ordinary articles as r
   await page.getByRole('button', { name: 'Global view', exact: true }).click()
   await expect(overview).toBeVisible()
   await expect(page.locator('.feed-story')).toHaveCount(0)
+})
+
+test('registry lookup positions local and unlisted names without inventing event markers', async ({
+  page,
+}) => {
+  await page.route('**/api/news?*', (route) =>
+    route.fulfill({ json: { items: [], nextCursor: null } }),
+  )
+  await page.route('**/api/places?*', (route) => {
+    const url = new URL(route.request().url())
+    const name = url.searchParams.get('keyword')
+    const rome = {
+      id: '3169070',
+      name: 'Rome',
+      countryCode: 'it',
+      type: 'LOCALITY',
+      latitude: 41.89193,
+      longitude: 12.51133,
+      context: ['Lazio'],
+    }
+    const bytom = {
+      id: '3101950',
+      name: 'Bytom',
+      countryCode: 'pl',
+      type: 'LOCALITY',
+      latitude: 50.34802,
+      longitude: 18.93282,
+      context: ['Śląskie'],
+    }
+    const matches =
+      name === 'Roma' || name === 'Rome'
+        ? [rome]
+        : name === 'Bytom' || name === 'Bytomiu'
+          ? [bytom]
+          : []
+    return route.fulfill({ json: { matches, hasMore: false } })
+  })
+  await page.goto('/')
+  for (const [country, city, canonical] of [
+    ['Italy', 'Roma', 'Rome'],
+    ['Italy', 'Rome', 'Rome'],
+    ['Poland', 'Bytom', 'Bytom'],
+    ['Poland', 'Bytomiu', 'Bytom'],
+  ]) {
+    await page
+      .getByRole('combobox', { name: 'Country', exact: true })
+      .fill(country)
+    await page
+      .getByRole('combobox', { name: 'Country', exact: true })
+      .press('Enter')
+    await page.getByRole('combobox', { name: 'City', exact: true }).fill(city)
+    await page
+      .getByRole('combobox', { name: 'City', exact: true })
+      .press('Enter')
+    await expect(page.locator('.map-heading h2')).toHaveText(canonical)
+    await expect(page.locator('.atlas-map')).toHaveClass(/street-view/)
+    await expect(page.locator('.story-marker')).toHaveCount(0)
+  }
 })

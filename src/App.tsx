@@ -17,9 +17,11 @@ import { Feed } from './components/Feed'
 import { NewsSections } from './components/NewsSections'
 import { PlaceDetails } from './components/PlaceDetails'
 import { StoryGraph } from './components/StoryGraph'
-import { countries, globalSelection, selectedArea } from './data/areas'
+import { countries, globalSelection } from './data/areas'
 import type { Coverage, DataMode, Selection, Story } from './data/types'
 import { useFeed } from './hooks/useFeed'
+import { usePlaceArea } from './hooks/usePlaceArea'
+import { PlaceLookupNotice } from './components/PlaceLookupNotice'
 
 export default function App() {
   const [selection, setSelection] = useState<Selection>(globalSelection)
@@ -42,7 +44,8 @@ export default function App() {
   }, [help])
   const query = useMemo(() => ({ ...selection, keyword }), [selection, keyword])
   const feed = useFeed(mode, query)
-  const area = selectedArea(selection)
+  const placeLookup = usePlaceArea(mode, selection)
+  const area = placeLookup.area
   const globalOverview =
     !selection.country &&
     !selection.region &&
@@ -51,7 +54,7 @@ export default function App() {
   const stories = globalOverview ? [] : feed.stories
   const selected =
     stories.find((story) => story.id === selectedId) ??
-    (selection.city
+    (mode === 'sample' && selection.city
       ? (stories.find((story) => story.coordinates) ?? stories[0])
       : undefined)
 
@@ -141,6 +144,7 @@ export default function App() {
           onChange={selectArea}
           onReset={reset}
         />
+        <PlaceLookupNotice lookup={placeLookup} />
         <div className="dashboard-grid">
           <section className="atlas-panel" aria-label="News atlas">
             <div className="atlas-toolbar">
