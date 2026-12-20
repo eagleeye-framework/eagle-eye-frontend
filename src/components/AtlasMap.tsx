@@ -398,7 +398,7 @@ export function AtlasMap(props: Props) {
           {props.selected?.eventLocation
             ? 'Possible event city · approximate GeoNames city center'
             : props.area.id === 'global'
-              ? 'Every signal starts somewhere.'
+              ? 'Explore the places behind the headlines.'
               : 'A closer look at the stories shaping this place.'}
         </p>
       </div>

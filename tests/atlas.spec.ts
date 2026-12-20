@@ -138,7 +138,7 @@ test('mobile layout, reduced motion and empty search', async ({ page }) => {
   await expect(page.locator('.epicenter')).toBeVisible()
   const stage = await page.locator('.atlas-panel').boundingBox()
   const feed = await page
-    .getByRole('complementary', { name: 'Latest signals' })
+    .getByRole('complementary', { name: 'Latest news' })
     .boundingBox()
   expect(stage).not.toBeNull()
   expect(feed!.y).toBeGreaterThan(stage!.y + stage!.height - 1)
@@ -152,11 +152,11 @@ test('mobile layout, reduced motion and empty search', async ({ page }) => {
     fullPage: true,
   })
   await page
-    .getByRole('searchbox', { name: 'Search signals' })
+    .getByRole('searchbox', { name: 'Search news' })
     .fill('no-such-sample-signal')
   await page.getByRole('button', { name: 'Submit search' }).click()
   await expect(
-    page.getByRole('heading', { name: 'No signals here yet' }),
+    page.getByRole('heading', { name: 'No matching news' }),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Clear search' }).click()
   await expect(page.locator('.feed-story')).toHaveCount(3)
@@ -204,7 +204,7 @@ test('Gateway cursor paging, article links and error recovery', async ({
   await expect(
     page.getByRole('link', { name: 'Read original article' }),
   ).toHaveAttribute('href', 'https://example.org/report')
-  await page.getByRole('button', { name: 'Load more signals' }).click()
+  await page.getByRole('button', { name: 'Load more news' }).click()
   await expect(page.locator('.feed-story')).toHaveCount(2)
   expect(calls.some((query) => query.includes('cursor=opaque-cursor'))).toBe(
     true,
@@ -221,7 +221,7 @@ test('Gateway cursor paging, article links and error recovery', async ({
   )
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(
-    page.getByRole('heading', { name: 'No signals here yet' }),
+    page.getByRole('heading', { name: 'No matching news' }),
   ).toBeVisible()
 })
 
@@ -315,7 +315,7 @@ test('weekly publications exclude recollected old news and expire after paging',
   await expect(
     page.getByRole('region', { name: 'Coverage details' }),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Load more signals' }).click()
+  await page.getByRole('button', { name: 'Load more news' }).click()
   await expect(page.locator('.feed-story')).toHaveCount(2)
   await page.clock.fastForward(61_000)
   await expect(page.locator('.feed-story')).toHaveCount(1)
