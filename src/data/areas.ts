@@ -3,8 +3,20 @@ import type { Area, Selection } from './types'
 
 export const countries: Area[] = [
   { id: 'pt', name: 'Portugal', center: [-8.05, 39.6], zoom: 5.7 },
-  { id: 'pl', name: 'Poland', center: [19.1, 52.1], zoom: 5.5 },
-  { id: 'it', name: 'Italy', center: [12.5, 42], zoom: 5.2 },
+  {
+    id: 'pl',
+    name: 'Poland',
+    aliases: ['Polska'],
+    center: [19.1, 52.1],
+    zoom: 5.5,
+  },
+  {
+    id: 'it',
+    name: 'Italy',
+    aliases: ['Italia'],
+    center: [12.5, 42],
+    zoom: 5.2,
+  },
 ]
 
 export const regions: Area[] = [

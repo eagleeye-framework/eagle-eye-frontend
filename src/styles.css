@@ -262,11 +262,11 @@ select option {
   gap: 5px;
   min-width: 0;
 }
-.area-select > span {
+.area-select > label {
   font-size: 11px;
   color: #8492aa;
 }
-.area-select select {
+.area-select input {
   background: transparent;
   appearance: none;
   color: #dce1ed;
@@ -1509,10 +1509,10 @@ select option {
     align-items: center;
     gap: 7px;
   }
-  .area-select > span {
+  .area-select > label {
     font-size: 12px;
   }
-  .area-select select {
+  .area-select input {
     font-size: 13px;
     background: #121c2c;
     padding: 8px 32px 8px 10px;
@@ -1777,4 +1777,66 @@ select option {
 .coverage-marker.active {
   background: #f0e3ff;
   z-index: 4;
+}
+
+.area-bar {
+  position: relative;
+  z-index: 15;
+}
+.area-search-input {
+  position: relative;
+  min-width: 0;
+}
+.area-search input {
+  min-width: 0;
+}
+.area-search-input svg {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+.area-suggestions {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  min-width: 190px;
+  max-height: 270px;
+  overflow-y: auto;
+  background: #1a2536;
+  border: 1px solid #48536b;
+  border-radius: 8px;
+  padding: 5px;
+  box-shadow: 0 12px 30px #0006;
+  z-index: 20;
+}
+.area-suggestions button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  font-size: 13px;
+  border-radius: 5px;
+}
+.area-suggestions button:hover,
+.area-suggestions button.highlighted {
+  background: #35304b;
+  color: #d7c3ff;
+}
+.area-suggestions button[aria-selected='true'] {
+  color: #c9acef;
+}
+.area-suggestions p,
+.area-search-error {
+  padding: 8px;
+  font-size: 12px;
+  color: #efb6ae;
+}
+@media (max-width: 560px) {
+  .area-search-input {
+    grid-column: 2;
+  }
+  .area-suggestions {
+    left: 68px;
+  }
 }
