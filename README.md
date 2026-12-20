@@ -30,8 +30,8 @@ these values at build time. All `VITE_` variables are exposed to visitors.
   and the returned opaque `nextCursor`. It preserves country provenance and
   presents article links, source names, timestamps and summaries when supplied.
 - The Gateway currently serves Poland and Italy. Its records contain no resolved
-  event coordinates or related-story groups. Live observations remain off the
-  map and each observation shows its own source. No coordinates are inferred
+  related-story groups. Supported live observations use response-only approximate
+  event-city markers; each observation shows its own source. No coordinates are inferred
   from collection areas or publisher metadata.
 - The Poland selector includes all 16 voivodeships and 58 cities, with Polish names for
   locality search. Portugal and Italy retain their existing area selections. In
@@ -117,3 +117,25 @@ use Load more to inspect subsequent observations. The country API must apply the
 its corresponding backend change is tracked separately.
 The sample atlas remains an explicitly labeled, fixed fictional demonstration.
 A separate history browsing section remains planned.
+
+## Live geographic markers
+
+The adapter accepts nullable `items[].observation.eventLocation` from Gateway.
+Only supported `CITY_CENTER` locations with finite in-range coordinates, place ID,
+city/country and title/description rule evidence produce markers. Missing or invalid
+locations keep their reports in the feed. Collection areas, publisher locations and
+selected search areas never supply fallback event coordinates.
+
+Markers show possible city locations using approximate GeoNames points. Coverage
+shows the supporting excerpt and whether it matched the title or description.
+Selecting a live story focuses the map without changing the search or pagination;
+subsequent panning survives refresh. Markers use MapLibre geographic anchoring and
+respect reduced motion. Feed, map and graph share the selected observation. Live
+coverage nodes are not assigned invented independent coordinates or relationships.
+
+The backend currently uses imported localities covered by its configured location
+rules. Poland has initial rule coverage; Italy needs compatible rules and places.
+No external geocoding credentials are required. The sample atlas remains labeled
+fictional data. Multiple reports in one city share its approximate point; clustering
+is not part of this change. Deploy the companion country API change to supply locations;
+older API responses without the field remain supported.

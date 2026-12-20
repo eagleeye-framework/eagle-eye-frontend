@@ -144,9 +144,11 @@ export function Feed(props: Props) {
               </p>
               <div className="story-bottom">
                 <span>
-                  {story.city
-                    ? story.city.charAt(0).toUpperCase() + story.city.slice(1)
-                    : 'Location unresolved'}
+                  {story.eventLocation
+                    ? `${story.eventLocation.name} · approximate`
+                    : story.city
+                      ? story.city.charAt(0).toUpperCase() + story.city.slice(1)
+                      : 'Location unresolved'}
                 </span>
                 <span>
                   {story.coverage.length}{' '}
@@ -178,7 +180,7 @@ export function Feed(props: Props) {
         <span className="legend-dot" />
         {props.mode === 'sample'
           ? 'Illustrative stories · sample data'
-          : 'Event coordinates await resolution'}
+          : 'Approximate cities · unresolved reports stay in the feed'}
       </div>
     </aside>
   )

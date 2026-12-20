@@ -25,6 +25,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion'
 interface Props {
   area: Area
   resetKey: number
+  focusKey: number
   stories: Story[]
   selected?: Story
   coverage?: Coverage
@@ -243,6 +244,28 @@ export function AtlasMap(props: Props) {
   }, [props.area, props.resetKey, reduced, ready])
 
   useEffect(() => {
+    const story = callbacks.current.selected
+    const map = mapRef.current
+    if (
+      !map ||
+      !ready ||
+      props.focusKey === 0 ||
+      !story?.eventLocation ||
+      !story.coordinates
+    )
+      return
+    setRotating(false)
+    map.flyTo({
+      center: story.coordinates,
+      zoom: 11.5,
+      bearing: 0,
+      pitch: 0,
+      duration: reduced ? 0 : 1200,
+      essential: false,
+    })
+  }, [ready, props.focusKey, reduced])
+
+  useEffect(() => {
     if (
       !ready ||
       !rotating ||
@@ -285,7 +308,10 @@ export function AtlasMap(props: Props) {
       button.dataset.storyId = story.id
       button.setAttribute('aria-label', `Select story: ${story.headline}`)
       button.setAttribute('aria-pressed', String(active))
-      button.title = story.headline
+      button.title = story.eventLocation
+        ? `${story.headline} — Approximate city location: ${story.eventLocation.name}`
+        : story.headline
+      button.style.zIndex = active ? '3' : '1'
       button.innerHTML = '<span class="marker-core"></span>'
       button.addEventListener('click', (event) => {
         event.stopPropagation()
@@ -367,11 +393,13 @@ export function AtlasMap(props: Props) {
               ? 'GLOBAL OVERVIEW'
               : 'REGIONAL OVERVIEW'}
         </span>
-        <h2>{props.area.name}</h2>
+        <h2>{props.selected?.eventLocation?.name ?? props.area.name}</h2>
         <p>
-          {props.area.id === 'global'
-            ? 'Every signal starts somewhere.'
-            : 'A closer look at the stories shaping this place.'}
+          {props.selected?.eventLocation
+            ? 'Possible event city · approximate GeoNames city center'
+            : props.area.id === 'global'
+              ? 'Every signal starts somewhere.'
+              : 'A closer look at the stories shaping this place.'}
         </p>
       </div>
       {!ready && !failure && (
@@ -419,8 +447,9 @@ export function AtlasMap(props: Props) {
           disabled={!ready}
           onClick={() =>
             mapRef.current?.flyTo({
-              center: props.area.center,
-              zoom: props.area.zoom,
+              center:
+                props.selected?.eventLocation?.coordinates ?? props.area.center,
+              zoom: props.selected?.eventLocation ? 11.5 : props.area.zoom,
               duration: reduced ? 0 : 900,
             })
           }
@@ -434,8 +463,13 @@ export function AtlasMap(props: Props) {
       <div className="map-bottom">
         <span className="map-legend">
           <i />
-          Epicenter <i />
-          Related coverage
+          {props.stories.some((story) => story.sample) ? (
+            <>
+              Epicenter <i /> Related coverage
+            </>
+          ) : (
+            'Approximate event cities'
+          )}
         </span>
         {props.area.id === 'global' && (
           <button

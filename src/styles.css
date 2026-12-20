@@ -1840,3 +1840,28 @@ select option {
     left: 68px;
   }
 }
+
+.location-note {
+  margin-top: 16px;
+  padding: 12px;
+  border-left: 3px solid #b9a2ff;
+  background: rgba(185, 162, 255, 0.08);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.location-note strong {
+  color: #ddd4fa;
+}
+.location-note details {
+  margin-top: 10px;
+}
+.location-note summary {
+  cursor: pointer;
+}
+.location-note blockquote {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.atlas-footer a {
+  color: inherit;
+}

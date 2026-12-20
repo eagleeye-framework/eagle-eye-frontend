@@ -28,6 +28,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [coverage, setCoverage] = useState<Coverage>()
   const [resetKey, setResetKey] = useState(0)
+  const [focusKey, setFocusKey] = useState(0)
   const [help, setHelp] = useState(false)
   useEffect(() => {
     if (!help) return
@@ -42,7 +43,9 @@ export default function App() {
   const area = selectedArea(selection)
   const selected =
     feed.stories.find((story) => story.id === selectedId) ??
-    (selection.city ? feed.stories[0] : undefined)
+    (selection.city
+      ? (feed.stories.find((story) => story.coordinates) ?? feed.stories[0])
+      : undefined)
 
   const selectedCoverage = selected?.coverage.find(
     (item) => item.id === coverage?.id,
@@ -60,9 +63,10 @@ export default function App() {
     setResetKey((value) => value + 1)
   }
   const selectStory = (story: Story) => {
+    setFocusKey((value) => value + 1)
     setSelectedId(story.id)
     setCoverage(undefined)
-    if (story.coordinates && story.city) {
+    if (story.sample && story.coordinates && story.city) {
       setSelection({
         country: story.country,
         region: story.region ?? '',
@@ -173,6 +177,7 @@ export default function App() {
                 <AtlasMap
                   area={area}
                   resetKey={resetKey}
+                  focusKey={focusKey}
                   stories={feed.stories}
                   selected={selected}
                   coverage={selectedCoverage}
@@ -230,9 +235,18 @@ export default function App() {
                 <span className="legend-dot" />
                 {mode === 'sample'
                   ? 'Sample data · illustrative locations and connections'
-                  : 'Gateway data · unresolved events stay off the map'}
+                  : 'Approximate event cities · unresolved reports stay in the feed'}
               </span>
-              <span>OpenStreetMap / OpenFreeMap</span>
+              <span>
+                OpenStreetMap / OpenFreeMap ·{' '}
+                <a
+                  href="https://www.geonames.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  GeoNames
+                </a>
+              </span>
             </div>
           </section>
           <Feed
@@ -280,9 +294,10 @@ export default function App() {
               explore street-level connections.
             </p>
             <p>
-              Gateway mode reads your existing news API. Its observations have
-              no resolved event coordinates or story groups, so they remain in
-              the feed until those fields are provided.
+              Gateway mode shows possible event cities supported by the country
+              service's location rules. Live markers use approximate GeoNames
+              city centers, not exact incident addresses. Ambiguous reports stay
+              in the feed. Related-story groups are not yet provided.
             </p>
             <button className="primary-button" onClick={() => setHelp(false)}>
               Back to exploring
