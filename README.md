@@ -283,7 +283,20 @@ Articles without supplied images remain normal text cards. The frontend does not
 fetch article pages, invent images, or require another image service. RSS enclosure
 or media-thumbnail XML fields are not currently in the stored RSS contract.
 
-
 Thumbnail previews use labeled fixtures, not real article photographs:
 [desktop](docs/screenshots/article-previews-desktop.jpg) and
 [mobile](docs/screenshots/article-previews-mobile.jpg).
+
+## Browser workflow diagnostics
+
+The fixture-based UI suite mocks its initial global Gateway request, so it does not
+require a service on localhost:9080. Publication-date-only scenarios fix `Date` while
+leaving browser timers and animation frames running. History reopening waits for
+archive content before testing close/focus return; the aging test keeps its explicitly
+controlled clock so it can advance time.
+
+CI retains `test-results`/Playwright traces as
+`eagle-eye-frontend-browser-diagnostics-<run-id>-<attempt>` for seven days on failure.
+The reusable CI workflow supplies these diagnostics for ordinary CI, release and
+deployment verification. Failed verification still blocks deployment and verified
+artifact publication; no timeout increase, forced clicks or test retries are added.
