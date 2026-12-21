@@ -300,3 +300,11 @@ CI retains `test-results`/Playwright traces as
 The reusable CI workflow supplies these diagnostics for ordinary CI, release and
 deployment verification. Failed verification still blocks deployment and verified
 artifact publication; no timeout increase, forced clicks or test retries are added.
+
+Browser race fixes: the publication-aging fixture now expires five minutes after
+the fixed starting clock, beyond the scenario's 90-second deadline. It verifies
+both articles before explicitly advancing past expiry. The marker flow captures
+the same non-null, settled position that passes its pan check and waits through
+marker replacement during refresh before comparing both screen axes. These checks
+retain the publication/selection/anchoring assertions without extending timeouts,
+forcing clicks or enabling retries. Deployment remains gated on verification.

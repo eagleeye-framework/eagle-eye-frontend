@@ -312,6 +312,12 @@ test('daily publications exclude recollected old news and expire after paging', 
   page,
 }) => {
   const now = new Date('2026-12-20T12:00:00Z')
+  // Longer than this scenario's 90-second deadline, so normal CI interaction
+  // time cannot expire the fixture before the explicit clock advance.
+  const expiryMargin = 5 * 60_000
+  const expiringPublication = new Date(
+    now.getTime() - 24 * 60 * 60_000 + expiryMargin,
+  ).toUTCString()
   await page.clock.install({ time: now })
   await page.route('**/api/news?*', (route) => {
     const continuation = new URL(route.request().url()).searchParams.has(
@@ -320,7 +326,7 @@ test('daily publications exclude recollected old news and expire after paging', 
     const dates = continuation
       ? [['recent', '2026-12-20T11:00:00Z']]
       : [
-          ['expiring', 'Sat, 19 Dec 2026 13:00:30 +0100'],
+          ['expiring', expiringPublication],
           ['recollected-old', 'Thu, 10 Dec 2026 08:10:00 +0100'],
           ['undated', undefined],
           ['invalid', 'bad date'],
@@ -355,7 +361,13 @@ test('daily publications exclude recollected old news and expire after paging', 
   ).toBeVisible()
   await page.getByRole('button', { name: 'Load more news' }).click()
   await expect(page.locator('.feed-story')).toHaveCount(2)
-  await page.clock.fastForward(61_000)
+  await expect(
+    page.locator('.feed-story').filter({ hasText: 'expiring' }),
+  ).toHaveCount(1)
+  await expect(
+    page.locator('.feed-story').filter({ hasText: 'recent' }),
+  ).toHaveCount(1)
+  await page.clock.fastForward(expiryMargin + 60_000)
   await expect(page.locator('.feed-story')).toHaveCount(1)
   await expect(page.locator('.feed-story')).toContainText('recent')
   await expect(
@@ -482,15 +494,38 @@ test('live approximate city markers preserve selection, pan and reset', async ({
     { steps: 20 },
   )
   await page.mouse.up()
+  // Capture the same non-null observation that passes the check. A second
+  // boundingBox call can see a detached/recreated marker. Wait for pan inertia
+  // to settle too, so subsequent camera movement is not mistaken for refresh.
+  let panned = before
+  let previousPan: typeof before | null = null
   await expect
-    .poll(async () => Math.abs((await marker.boundingBox())!.x - before.x))
-    .toBeGreaterThan(35)
-  const panned = await marker.boundingBox()
+    .poll(async () => {
+      const box = await marker.boundingBox()
+      if (!box) {
+        previousPan = null
+        return false
+      }
+      const moved = Math.abs(box.x - before.x) > 35
+      const settled =
+        previousPan !== null &&
+        Math.abs(box.x - previousPan.x) < 1 &&
+        Math.abs(box.y - previousPan.y) < 1
+      previousPan = box
+      if (moved && settled) panned = box
+      return moved && settled
+    })
+    .toBe(true)
   await page.getByRole('button', { name: 'Refresh feed' }).click()
   await expect(page.locator('.feed-story')).toHaveCount(2)
   await expect(page.locator('.epicenter')).toHaveCount(1)
   await expect
-    .poll(async () => Math.abs((await marker.boundingBox())!.x - panned!.x))
+    .poll(async () => {
+      const box = await marker.boundingBox()
+      return box
+        ? Math.hypot(box.x - panned.x, box.y - panned.y)
+        : Number.POSITIVE_INFINITY
+    })
     .toBeLessThan(5)
   await page.getByRole('tab', { name: 'Story graph' }).click()
   await expect(page.getByRole('region', { name: 'Story graph' })).toContainText(
