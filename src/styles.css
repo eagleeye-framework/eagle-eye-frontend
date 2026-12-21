@@ -661,41 +661,43 @@ select option {
   will-change: transform;
 }
 .story-marker {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: #c6a9ec20;
+  background: #365eca18;
   display: grid;
   place-items: center;
   padding: 0;
 }
 .marker-core {
-  width: 9px;
-  height: 9px;
-  background: #bd9fea;
-  border: 2px solid #d3deeb;
+  width: 14px;
+  height: 14px;
+  background: var(--lavender);
+  border: 2px solid #ffffff;
   border-radius: 50%;
-  box-shadow: 0 0 12px #9b75d1aa;
+  box-shadow: 0 2px 6px #172b4d55;
   display: block;
 }
 .story-marker.epicenter {
-  width: 39px;
-  height: 39px;
+  width: 44px;
+  height: 44px;
   z-index: 2;
 }
 .epicenter .marker-core {
-  width: 12px;
-  height: 12px;
-  background: #f38d7e;
-  border-color: #d3deeb;
-  box-shadow: 0 0 15px #f28a7f88;
+  width: 18px;
+  height: 18px;
+  background: var(--coral);
+  border: 3px solid #ffffff;
+  box-shadow:
+    0 0 0 4px #c94b3b24,
+    0 2px 6px #172b4d55;
 }
 .epicenter:before,
 .epicenter:after {
   content: '';
   position: absolute;
   inset: 3px;
-  border: 1px solid #d3deeb;
+  border: 1px solid #c94b3b90;
   border-radius: 50%;
   animation: pulse 3s ease-out infinite;
   pointer-events: none;
@@ -1010,7 +1012,7 @@ select option {
   font-weight: 500;
   letter-spacing: -0.15px;
 }
-.feed-story > p {
+.story-copy > p {
   font-size: 12px;
   color: var(--muted);
   line-height: 1.65;
@@ -1431,7 +1433,7 @@ select option {
   .feed-story h3 {
     font-size: 16px;
   }
-  .feed-story > p {
+  .story-copy > p {
     font-size: 13px;
   }
   .atlas-stage {
@@ -1777,7 +1779,7 @@ select option {
   .feed-story h3 {
     font-size: 16px;
   }
-  .feed-story > p {
+  .story-copy > p {
     font-size: 13px;
   }
   .story-meta {
@@ -2099,4 +2101,48 @@ select option {
   width: auto;
   max-height: 70dvh;
   overflow-y: auto;
+}
+
+/* Geographic labels are evidence-backed; country coverage is a scoped fallback. */
+.category-location {
+  max-width: 78%;
+  min-width: 0;
+}
+.category-location::before {
+  display: none;
+}
+.category-location > svg {
+  flex-shrink: 0;
+}
+.category-location > span,
+.story-bottom > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.story-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.story-copy {
+  flex: 1;
+  min-width: 0;
+}
+.story-image {
+  width: 92px;
+  height: 76px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--soft);
+}
+@media (max-width: 560px) {
+  .story-image {
+    width: 80px;
+    height: 70px;
+  }
 }

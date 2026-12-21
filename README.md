@@ -138,8 +138,9 @@ subsequent panning survives refresh. Markers use MapLibre geographic anchoring a
 respect reduced motion. Feed, map and graph share the selected observation. Live
 coverage nodes are not assigned invented independent coordinates or relationships.
 
-The backend currently uses imported localities covered by its configured location
-rules. Poland has initial rule coverage; Italy needs compatible rules and places.
+The backend uses imported localities covered by its configured country location rules.
+Both Latest and History now use the same enrichment as ordinary news searches.
+Deploy the correct PL/IT rule file and import the corresponding GeoNames places.
 No external geocoding credentials are required. The sample atlas remains labeled
 fictional data. Multiple reports in one city share its approximate point; clustering
 is not part of this change. Deploy the companion country API change to supply locations;
@@ -242,7 +243,6 @@ trapping, Escape, backdrop and close-button dismissal. History reuses the existi
 feed adapter/hook/component; archive articles are not removed by the current-news
 24-hour filter. Current-news ranking will later come from the enricher.
 
-
 Current UI previews use clearly labeled screenshot fixtures, not live reports:
 [desktop](docs/screenshots/light-dashboard-desktop.jpg),
 [mobile](docs/screenshots/light-dashboard-mobile.jpg),
@@ -251,3 +251,39 @@ Current UI previews use clearly labeled screenshot fixtures, not live reports:
 [Ongoing popup](docs/screenshots/ongoing-dialog-mobile.jpg).
 The [street-map preview](docs/screenshots/light-street-map-desktop.jpg) uses the
 explicitly labeled sample atlas on a real basemap.
+
+## Geographic feed labels
+
+Live cards show the supported event city and country instead of a fabricated
+“World” topic. City chips identify approximate locations; source attribution remains
+visible below the headline. Reports without a supported event city show the country
+coverage scope, never a guessed city or pin. Topic badges remain for explicit sample
+categories until the enricher supplies real classifications.
+
+The API enriches Latest and History once per page before wrapping publication
+metadata. Gateway already preserves `observation.eventLocation`; no Gateway change
+is needed. Selecting a located live report or its map pin highlights the pulsing
+city epicenter and opens its evidence/coverage. This represents a possible event
+city, not confirmation that an incident is ongoing.
+
+Geographic card/marker previews (labeled fixtures, not live reports):
+[desktop](docs/screenshots/geographic-cards-desktop.jpg),
+[selected city](docs/screenshots/selected-city-marker-desktop.jpg), and
+[mobile](docs/screenshots/geographic-cards-mobile.jpg).
+Pins use stronger blue/coral contrast and a larger selected target while respecting
+reduced motion. Approximate city points are not exact incident addresses.
+
+## Article previews
+
+Feed cards show a compact thumbnail when the provider supplies `article.image`, or
+when an image is embedded in the RSS description/provider HTML content. Relative
+image paths resolve against the original article URL. Images load lazily and use
+no-referrer requests; unavailable previews disappear without a broken-image icon.
+Articles without supplied images remain normal text cards. The frontend does not
+fetch article pages, invent images, or require another image service. RSS enclosure
+or media-thumbnail XML fields are not currently in the stored RSS contract.
+
+
+Thumbnail previews use labeled fixtures, not real article photographs:
+[desktop](docs/screenshots/article-previews-desktop.jpg) and
+[mobile](docs/screenshots/article-previews-mobile.jpg).

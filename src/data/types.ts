@@ -23,13 +23,14 @@ export interface Coverage {
 export interface Story {
   id: string
   headline: string
-  category:
+  category?:
     'Environment' | 'Infrastructure' | 'Community' | 'Transport' | 'World'
   country: string
   region?: string
   city?: string
   coordinates?: Coordinates
   eventLocation?: EventLocation
+  imageUrl?: string
   summary?: string
   publishedAt?: string
   coverage: Coverage[]

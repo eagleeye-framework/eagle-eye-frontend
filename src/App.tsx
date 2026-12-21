@@ -218,7 +218,7 @@ export default function App() {
                     <span className="eyebrow">
                       {selected.coordinates
                         ? 'SELECTED EPICENTER'
-                        : 'LOCATION UNRESOLVED'}
+                        : 'SELECTED STORY'}
                     </span>
                     <h3>{selected.headline}</h3>
                     <button onClick={() => setCoverage(selected.coverage[0])}>
@@ -246,7 +246,7 @@ export default function App() {
                 <span className="legend-dot" />
                 {mode === 'sample'
                   ? 'Sample data · illustrative locations and connections'
-                  : 'Approximate event cities · unresolved reports stay in the feed'}
+                  : 'City markers show approximate locations'}
               </span>
               <span>
                 OpenStreetMap / OpenFreeMap ·{' '}
