@@ -74,4 +74,29 @@ describe('feed adapter', () => {
     expect(story.coordinates).toBeUndefined()
     expect(story.category).toBeUndefined()
   })
+  it('uses the supplied provider image and rejects executable image URLs', () => {
+    const story = (image: string) =>
+      observationToStory({
+        nationId: 'pl',
+        observation: {
+          id: 'preview',
+          article: { image },
+        },
+      })
+    expect(story('https://images.example.org/photo.jpg').imageUrl).toBe(
+      'https://images.example.org/photo.jpg',
+    )
+    expect(story('javascript:alert(1)').imageUrl).toBeUndefined()
+    expect(story('data:image/svg+xml,test').imageUrl).toBeUndefined()
+  })
+
+  it('resolves source image paths against the original article URL', () => {
+    expect(
+      safeArticleUrl('/images/photo.jpg', 'https://example.org/news/article'),
+    ).toBe('https://example.org/images/photo.jpg')
+  })
+  it('does not turn a missing image source into an article-page request', () => {
+    expect(safeArticleUrl('', 'https://example.org/article')).toBeUndefined()
+    expect(safeArticleUrl('  ', 'https://example.org/article')).toBeUndefined()
+  })
 })

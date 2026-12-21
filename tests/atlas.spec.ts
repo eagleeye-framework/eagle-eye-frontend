@@ -804,3 +804,102 @@ test('global latest news renders a geographic card and a selectable city marker'
     'Training in Bielsko-Biała',
   )
 })
+
+test('feed previews use supplied images and remove broken images without crawling articles', async ({
+  page,
+}) => {
+  const publishedAt = new Date(Date.now() - 60000).toISOString()
+  let articleRequests = 0
+  await page.route('https://news.example.test/posts/story', (route) => {
+    articleRequests++
+    return route.fulfill({ body: 'Article page should not be fetched' })
+  })
+  await page.route('**/photo.svg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80"><rect width="100" height="80" fill="#365eca"/></svg>',
+    }),
+  )
+  await page.route('https://images.example.test/broken.jpg', (route) =>
+    route.fulfill({ status: 404, body: '' }),
+  )
+  await page.route('**/api/news/latest?*', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            nationId: 'it',
+            publishedAt,
+            observation: {
+              id: 'provider-photo',
+              article: {
+                title: 'Provider image',
+                url: 'https://news.example.test/posts/story',
+                image: 'https://images.example.test/photo.svg',
+              },
+            },
+          },
+          {
+            nationId: 'pl',
+            publishedAt,
+            observation: {
+              id: 'rss-photo',
+              rssItem: {
+                title: 'RSS image',
+                link: 'https://news.example.test/posts/story',
+                description:
+                  '<p>Story summary.</p><img src="/pixel.gif" width="1" height="1"><img src="/photo.svg">',
+              },
+            },
+          },
+          {
+            nationId: 'pl',
+            publishedAt,
+            observation: {
+              id: 'broken-photo',
+              article: {
+                title: 'Unavailable image',
+                image: 'https://images.example.test/broken.jpg',
+              },
+            },
+          },
+          {
+            nationId: 'it',
+            publishedAt,
+            observation: { id: 'no-photo', rssItem: { title: 'Text only' } },
+          },
+        ],
+        nextCursor: null,
+      },
+    }),
+  )
+  await page.goto('/')
+  await expect(page.locator('.feed-story')).toHaveCount(4)
+  const provider = page
+    .locator('.feed-story')
+    .filter({ hasText: 'Provider image' })
+  await expect(provider.locator('img')).toHaveAttribute(
+    'src',
+    'https://images.example.test/photo.svg',
+  )
+  await expect(provider.locator('img')).toHaveAttribute('loading', 'lazy')
+  await expect(provider.locator('img')).toHaveAttribute(
+    'referrerpolicy',
+    'no-referrer',
+  )
+  const rss = page.locator('.feed-story').filter({ hasText: 'RSS image' })
+  await rss.scrollIntoViewIfNeeded()
+  await expect(rss.locator('img')).toHaveAttribute(
+    'src',
+    'https://news.example.test/photo.svg',
+  )
+  const broken = page
+    .locator('.feed-story')
+    .filter({ hasText: 'Unavailable image' })
+  await broken.scrollIntoViewIfNeeded()
+  await expect(broken.locator('img')).toHaveCount(0)
+  await expect(
+    page.locator('.feed-story').filter({ hasText: 'Text only' }).locator('img'),
+  ).toHaveCount(0)
+  expect(articleRequests).toBe(0)
+})

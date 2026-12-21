@@ -30,6 +30,7 @@ export interface Story {
   city?: string
   coordinates?: Coordinates
   eventLocation?: EventLocation
+  imageUrl?: string
   summary?: string
   publishedAt?: string
   coverage: Coverage[]

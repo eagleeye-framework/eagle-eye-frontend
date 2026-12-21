@@ -9,6 +9,7 @@ import {
 import { countries } from '../data/areas'
 import type { DataMode, Story } from '../data/types'
 import { displayTime } from './CoverageDetail'
+import { ArticlePreview } from './ArticlePreview'
 
 interface Props {
   overview?: boolean
@@ -196,11 +197,18 @@ export function Feed(props: Props) {
                   )
                 )}
               </div>
-              <h3>{story.headline}</h3>
-              <p>
-                {story.summary ??
-                  'Open this story to read the available coverage.'}
-              </p>
+              <div className="story-content">
+                <div className="story-copy">
+                  <h3>{story.headline}</h3>
+                  <p>
+                    {story.summary ??
+                      'Open this story to read the available coverage.'}
+                  </p>
+                </div>
+                {story.imageUrl && (
+                  <ArticlePreview key={story.imageUrl} url={story.imageUrl} />
+                )}
+              </div>
               <div className="story-bottom">
                 <span>
                   {story.sample && story.city

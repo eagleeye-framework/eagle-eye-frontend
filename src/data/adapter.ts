@@ -23,24 +23,44 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value : undefined
 }
 
-export function safeArticleUrl(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined
+export function safeArticleUrl(
+  value: unknown,
+  base?: string,
+): string | undefined {
+  if (typeof value !== 'string' || !value.trim()) return undefined
   try {
-    const url = new URL(value)
+    const url = new URL(value, base)
     return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined
   } catch {
     return undefined
   }
 }
 
-function plainText(value: unknown): string | undefined {
+function html(value: unknown): Document | undefined {
   const content = text(value)
-  if (!content) return undefined
-  return (
-    new DOMParser()
-      .parseFromString(content, 'text/html')
-      .body.textContent?.trim() || undefined
-  )
+  return content
+    ? new DOMParser().parseFromString(content, 'text/html')
+    : undefined
+}
+
+function documentText(document?: Document): string | undefined {
+  return document?.body.textContent?.trim() || undefined
+}
+
+function previewImage(
+  document: Document | undefined,
+  articleUrl?: string,
+): string | undefined {
+  for (const image of document?.querySelectorAll('img') ?? []) {
+    const width = image.getAttribute('width')
+    const height = image.getAttribute('height')
+    if (width && height && Number(width) <= 1 && Number(height) <= 1) continue
+    const url =
+      safeArticleUrl(image.getAttribute('src'), articleUrl) ??
+      safeArticleUrl(image.getAttribute('data-src'), articleUrl)
+    if (url) return url
+  }
+  return undefined
 }
 
 export function observationToStory(value: unknown): Story {
@@ -53,9 +73,15 @@ export function observationToStory(value: unknown): Story {
   const article = record(observation.article)
   const rss = record(observation.rssItem)
   const content = observation.article ? article : rss
-  const headline = plainText(content.title) ?? 'Untitled report'
-  const summary = plainText(content.description) ?? plainText(content.content)
+  const headline = documentText(html(content.title)) ?? 'Untitled report'
+  const description = html(content.description)
+  const body = html(content.content)
+  const summary = documentText(description) ?? documentText(body)
   const url = safeArticleUrl(content.link ?? content.url)
+  const imageUrl =
+    safeArticleUrl(content.image, url) ??
+    previewImage(description, url) ??
+    previewImage(body, url)
   const publishedAt =
     text(item.publishedAt) ??
     text(content.pubDate) ??
@@ -82,6 +108,7 @@ export function observationToStory(value: unknown): Story {
     coordinates: eventLocation?.coordinates,
     eventLocation,
     country: nationId,
+    imageUrl,
     summary,
     publishedAt,
     coverage: [coverage],

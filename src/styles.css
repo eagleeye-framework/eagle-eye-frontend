@@ -1012,7 +1012,7 @@ select option {
   font-weight: 500;
   letter-spacing: -0.15px;
 }
-.feed-story > p {
+.story-copy > p {
   font-size: 12px;
   color: var(--muted);
   line-height: 1.65;
@@ -1433,7 +1433,7 @@ select option {
   .feed-story h3 {
     font-size: 16px;
   }
-  .feed-story > p {
+  .story-copy > p {
     font-size: 13px;
   }
   .atlas-stage {
@@ -1779,7 +1779,7 @@ select option {
   .feed-story h3 {
     font-size: 16px;
   }
-  .feed-story > p {
+  .story-copy > p {
     font-size: 13px;
   }
   .story-meta {
@@ -2120,4 +2120,29 @@ select option {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.story-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.story-copy {
+  flex: 1;
+  min-width: 0;
+}
+.story-image {
+  width: 92px;
+  height: 76px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--soft);
+}
+@media (max-width: 560px) {
+  .story-image {
+    width: 80px;
+    height: 70px;
+  }
 }

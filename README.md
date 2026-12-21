@@ -266,10 +266,24 @@ is needed. Selecting a located live report or its map pin highlights the pulsing
 city epicenter and opens its evidence/coverage. This represents a possible event
 city, not confirmation that an incident is ongoing.
 
-
 Geographic card/marker previews (labeled fixtures, not live reports):
 [desktop](docs/screenshots/geographic-cards-desktop.jpg),
 [selected city](docs/screenshots/selected-city-marker-desktop.jpg), and
 [mobile](docs/screenshots/geographic-cards-mobile.jpg).
 Pins use stronger blue/coral contrast and a larger selected target while respecting
 reduced motion. Approximate city points are not exact incident addresses.
+
+## Article previews
+
+Feed cards show a compact thumbnail when the provider supplies `article.image`, or
+when an image is embedded in the RSS description/provider HTML content. Relative
+image paths resolve against the original article URL. Images load lazily and use
+no-referrer requests; unavailable previews disappear without a broken-image icon.
+Articles without supplied images remain normal text cards. The frontend does not
+fetch article pages, invent images, or require another image service. RSS enclosure
+or media-thumbnail XML fields are not currently in the stored RSS contract.
+
+
+Thumbnail previews use labeled fixtures, not real article photographs:
+[desktop](docs/screenshots/article-previews-desktop.jpg) and
+[mobile](docs/screenshots/article-previews-mobile.jpg).
