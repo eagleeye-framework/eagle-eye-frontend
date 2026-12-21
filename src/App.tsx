@@ -51,7 +51,7 @@ export default function App() {
     !selection.region &&
     !selection.city &&
     !keyword.trim()
-  const stories = globalOverview ? [] : feed.stories
+  const stories = feed.stories
   const selected =
     stories.find((story) => story.id === selectedId) ??
     (mode === 'sample' && selection.city
