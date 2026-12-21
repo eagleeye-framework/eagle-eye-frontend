@@ -10,6 +10,8 @@ import { displayTime } from './CoverageDetail'
 
 interface Props {
   overview?: boolean
+  history?: boolean
+  embedded?: boolean
   stories: Story[]
   selectedId?: string
   status: string
@@ -25,35 +27,39 @@ interface Props {
 }
 
 export function Feed(props: Props) {
+  const title = props.history
+    ? 'History'
+    : props.overview
+      ? 'Top news'
+      : 'Latest news'
   return (
-    <aside
-      className="feed-panel"
-      aria-label={props.overview ? 'Top news' : 'Latest news'}
-    >
-      <div className="feed-heading">
-        <div>
-          <div className="eyebrow">
-            {props.overview
-              ? 'ALL AVAILABLE COUNTRIES'
-              : 'THE WORLD, IN CONTEXT'}
+    <aside className="feed-panel" aria-label={title}>
+      {!props.embedded && (
+        <div className="feed-heading">
+          <div>
+            <div className="eyebrow">
+              {props.overview
+                ? 'ALL AVAILABLE COUNTRIES'
+                : 'THE WORLD, IN CONTEXT'}
+            </div>
+            <h2>
+              {title}
+              {!props.overview && <span>{props.stories.length}</span>}
+            </h2>
           </div>
-          <h2>
-            {props.overview ? 'Top news' : 'Latest news'}
-            {!props.overview && <span>{props.stories.length}</span>}
-          </h2>
+          <button
+            className="icon-button"
+            aria-label="Refresh feed"
+            onClick={props.refresh}
+            disabled={props.status === 'loading'}
+          >
+            <RefreshCw
+              size={17}
+              className={props.status === 'loading' ? 'spin' : ''}
+            />
+          </button>
         </div>
-        <button
-          className="icon-button"
-          aria-label="Refresh feed"
-          onClick={props.refresh}
-          disabled={props.status === 'loading'}
-        >
-          <RefreshCw
-            size={17}
-            className={props.status === 'loading' ? 'spin' : ''}
-          />
-        </button>
-      </div>
+      )}
       <form
         className="search-box"
         role="search"
@@ -85,7 +91,9 @@ export function Feed(props: Props) {
           <CalendarDays size={13} />{' '}
           {props.mode === 'sample'
             ? 'Sample stories'
-            : 'Published in the last 7 days'}
+            : props.history
+              ? 'Published more than 24 hours ago'
+              : 'Published in the last 24 hours'}
         </span>
         <span>
           {props.mode === 'sample'
@@ -123,8 +131,12 @@ export function Feed(props: Props) {
             <h3>No matching news</h3>
             <p>
               {props.mode === 'gateway'
-                ? 'No articles from the past week match this search. Try another place or a broader search.'
-                : 'Try a wider area or another search.'}
+                ? props.history
+                  ? 'No archived articles match this search. Try another place or a broader search.'
+                  : 'No articles from the past 24 hours match this search. Try another place or a broader search.'
+                : props.history
+                  ? 'There are no historical sample stories.'
+                  : 'Try a wider area or another search.'}
             </p>
             {props.keyword && (
               <button
@@ -191,7 +203,7 @@ export function Feed(props: Props) {
           </button>
         )}
       </div>
-      {!props.overview && (
+      {!props.overview && !props.embedded && (
         <div className="feed-footer">
           <span className="legend-dot" />
           {props.mode === 'sample'

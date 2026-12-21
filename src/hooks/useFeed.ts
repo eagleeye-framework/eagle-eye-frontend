@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchFeed } from '../data/adapter'
-import { isRecentPublication } from '../data/recency'
-import type { DataMode, FeedQuery, Story } from '../data/types'
+import { isPublicationInView } from '../data/recency'
+import type { DataMode, FeedQuery, FeedView, Story } from '../data/types'
 
-export function useFeed(mode: DataMode, query: FeedQuery) {
+export function useFeed(
+  mode: DataMode,
+  query: FeedQuery,
+  view: FeedView = 'current',
+) {
   const [stories, setStories] = useState<Story[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
@@ -30,6 +34,7 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
       JSON.parse(queryKey) as FeedQuery,
       null,
       controller.signal,
+      view,
     )
       .then((page) => {
         if (controller.signal.aborted) return
@@ -51,7 +56,7 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
       controller.abort()
       pageActive.current?.abort()
     }
-  }, [mode, queryKey, revision])
+  }, [mode, queryKey, view, revision])
 
   useEffect(() => {
     if (mode !== 'gateway') return
@@ -61,7 +66,7 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
         setRevision((value) => value + 1)
     }, 60_000)
     return () => clearInterval(timer)
-  }, [mode, queryKey])
+  }, [mode, queryKey, view])
 
   const refresh = useCallback(() => setRevision((value) => value + 1), [])
   const loadMore = async () => {
@@ -71,7 +76,13 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
     setLoadingMore(true)
     setError('')
     try {
-      const page = await fetchFeed(mode, query, nextCursor, controller.signal)
+      const page = await fetchFeed(
+        mode,
+        query,
+        nextCursor,
+        controller.signal,
+        view,
+      )
       if (controller.signal.aborted) return
       paged.current = true
       setNow(Date.now())
@@ -94,7 +105,9 @@ export function useFeed(mode: DataMode, query: FeedQuery) {
 
   const visibleStories =
     mode === 'gateway'
-      ? stories.filter((story) => isRecentPublication(story.publishedAt, now))
+      ? stories.filter((story) =>
+          isPublicationInView(story.publishedAt, view, now),
+        )
       : stories
   return {
     stories: visibleStories,

@@ -1,47 +1,36 @@
-import {
-  Archive,
-  BookOpen,
-  ChevronDown,
-  ChevronRight,
-  Clock3,
-} from 'lucide-react'
+import { Archive, BookOpen, ChevronRight, Clock3 } from 'lucide-react'
 
-const sections = [
-  { id: 'ongoing', label: 'Ongoing events', icon: Clock3 },
-  { id: 'history', label: 'History', icon: Archive },
-] as const
+interface Props {
+  onHistory: () => void
+  onOngoing: () => void
+  onAboutPlace: () => void
+}
 
-export function NewsSections({ onAboutPlace }: { onAboutPlace: () => void }) {
+export function NewsSections({ onHistory, onOngoing, onAboutPlace }: Props) {
+  const sections = [
+    { label: 'Ongoing events', icon: Clock3, onClick: onOngoing },
+    { label: 'History', icon: Archive, onClick: onHistory },
+    { label: 'About this place', icon: BookOpen, onClick: onAboutPlace },
+  ]
   return (
     <section className="sidebar-sections" aria-label="More sections">
-      {sections.map(({ id, label, icon: Icon }) => (
-        <details key={id}>
-          <summary>
-            <Icon size={17} aria-hidden="true" />
-            <span>{label}</span>
-            <ChevronDown
-              className="section-chevron"
-              size={15}
-              aria-hidden="true"
-            />
-          </summary>
-          <p>In development</p>
-        </details>
+      {sections.map(({ label, icon: Icon, onClick }) => (
+        <button
+          key={label}
+          type="button"
+          className="about-place-button"
+          aria-haspopup="dialog"
+          onClick={onClick}
+        >
+          <Icon size={17} aria-hidden="true" />
+          <span>{label}</span>
+          <ChevronRight
+            className="section-chevron"
+            size={15}
+            aria-hidden="true"
+          />
+        </button>
       ))}
-      <button
-        type="button"
-        className="about-place-button"
-        aria-haspopup="dialog"
-        onClick={onAboutPlace}
-      >
-        <BookOpen size={17} aria-hidden="true" />
-        <span>About this place</span>
-        <ChevronRight
-          className="section-chevron"
-          size={15}
-          aria-hidden="true"
-        />
-      </button>
     </section>
   )
 }

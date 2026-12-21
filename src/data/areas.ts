@@ -1,6 +1,8 @@
 import { polishRegions, polishCities } from './poland'
 import type { Area, Selection } from './types'
 
+export const gatewayCountryIds: readonly string[] = ['pl', 'it']
+
 export const countries: Area[] = [
   { id: 'pt', name: 'Portugal', center: [-8.05, 39.6], zoom: 5.7 },
   {

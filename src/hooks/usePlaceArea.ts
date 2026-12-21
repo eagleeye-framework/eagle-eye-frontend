@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { cities, regions, selectedArea } from '../data/areas'
+import { cities, regions, selectedArea, gatewayCountryIds } from '../data/areas'
 import { fetchPlaces } from '../data/places'
 import type { PlaceMatches, RegistryPlace } from '../data/places'
 import type { Area, DataMode, Selection } from '../data/types'
@@ -16,7 +16,7 @@ export function usePlaceArea(mode: DataMode, selection: Selection) {
   const [lookup, setLookup] = useState<Lookup>()
   const [revision, setRevision] = useState(0)
   const query = useMemo(() => {
-    if (mode !== 'gateway' || !['pl', 'it'].includes(selection.country))
+    if (mode !== 'gateway' || !gatewayCountryIds.includes(selection.country))
       return undefined
     const regionIds = new Set(
       regions

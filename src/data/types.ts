@@ -49,6 +49,7 @@ export interface FeedPage {
   nextCursor: string | null
 }
 export type DataMode = 'sample' | 'gateway'
+export type FeedView = 'current' | 'history'
 
 export interface Area {
   aliases?: string[]

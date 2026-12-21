@@ -34,79 +34,11 @@ interface Props {
   onReset: () => void
 }
 
-const styleUrl = 'https://tiles.openfreemap.org/styles/positron'
+const styleUrl = 'https://tiles.openfreemap.org/styles/liberty'
 maplibregl.setWorkerUrl(mapWorkerUrl)
 maplibregl.setWorkerCount(2)
 
-function colorGlobe(style: StyleSpecification): StyleSpecification {
-  for (const layer of style.layers) {
-    if (layer.type === 'background') {
-      layer.paint = {
-        ...layer.paint,
-        'background-color': [
-          'interpolate',
-          ['linear'],
-          ['zoom'],
-          3,
-          '#929bb0',
-          7,
-          '#f2f3f0',
-        ],
-      }
-    }
-    if (layer.type === 'fill' && layer.id === 'water') {
-      layer.paint = {
-        ...layer.paint,
-        'fill-color': [
-          'interpolate',
-          ['linear'],
-          ['zoom'],
-          3,
-          '#263c50',
-          7,
-          '#b8d7e4',
-        ],
-      }
-    }
-    if (
-      layer.type === 'symbol' &&
-      layer.paint &&
-      typeof layer.paint['text-color'] === 'string'
-    ) {
-      layer.paint['text-color'] = [
-        'interpolate',
-        ['linear'],
-        ['zoom'],
-        3,
-        '#d2d7e3',
-        7,
-        layer.paint['text-color'],
-      ]
-      layer.paint['text-halo-color'] = [
-        'interpolate',
-        ['linear'],
-        ['zoom'],
-        3,
-        '#263c50',
-        7,
-        '#ffffff',
-      ]
-    }
-    if (layer.type === 'fill' && layer.id === 'park') {
-      layer.paint = {
-        ...layer.paint,
-        'fill-color': [
-          'interpolate',
-          ['linear'],
-          ['zoom'],
-          3,
-          '#909faf',
-          7,
-          '#cfe0c8',
-        ],
-      }
-    }
-  }
+function globeStyle(style: StyleSpecification): StyleSpecification {
   return { ...style, projection: { type: 'globe' } }
 }
 
@@ -148,7 +80,7 @@ export function AtlasMap(props: Props) {
         if (abort.signal.aborted || !container.current) return
         map = new maplibregl.Map({
           container: container.current,
-          style: colorGlobe(style),
+          style: globeStyle(style),
           center: globalView.center,
           zoom: globalView.zoom,
           maxZoom: 18,
@@ -170,9 +102,9 @@ export function AtlasMap(props: Props) {
           setFailure('')
           if (!map) return
           map.setSky({
-            'sky-color': '#101925',
-            'horizon-color': '#1b3046',
-            'fog-color': '#172b41',
+            'sky-color': '#f0f6fc',
+            'horizon-color': '#c6ddf2',
+            'fog-color': '#edf4fa',
             'atmosphere-blend': 0.75,
           })
           map.addSource('coverage-links', {
@@ -184,7 +116,7 @@ export function AtlasMap(props: Props) {
             type: 'line',
             source: 'coverage-links',
             paint: {
-              'line-color': '#8d6fb8',
+              'line-color': '#365eca',
               'line-width': 2,
               'line-opacity': 0.85,
               'line-dasharray': [2, 2],
