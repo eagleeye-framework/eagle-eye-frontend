@@ -417,6 +417,24 @@ test('live approximate city markers preserve selection, pan and reset', async ({
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
     .press('Enter')
+  const locatedCard = page
+    .locator('.feed-story')
+    .filter({ hasText: 'Szkolenie w Bielsku-Białej' })
+  await expect(locatedCard.locator('.category-location')).toContainText(
+    'Bielsko-Biała',
+  )
+  await expect(locatedCard).toContainText('Poland')
+  await expect(
+    page
+      .locator('.feed-story')
+      .filter({ hasText: 'Report without a supported event city' }),
+  ).toContainText('Poland coverage')
+  await expect(page.locator('.feed-list')).not.toContainText(
+    'Location unresolved',
+  )
+  await expect(
+    page.locator('.feed-list .category').filter({ hasText: /^World$/ }),
+  ).toHaveCount(0)
   await expect(page.locator('.feed-story')).toHaveCount(2)
   await expect(page.locator('.atlas-map')).toHaveAttribute(
     'data-ready',
@@ -715,4 +733,74 @@ test('History opens an archive window with paging, filters, coverage and focus r
   })
   await expect(ongoing).toContainText('In development')
   await ongoing.getByRole('button', { name: 'Close ongoing events' }).click()
+})
+
+test('global latest news renders a geographic card and a selectable city marker', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/api/news/latest?*', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            nationId: 'pl',
+            publishedAt: new Date(Date.now() - 60000).toISOString(),
+            observation: {
+              id: 'global-located',
+              rssItem: {
+                title: 'Training in Bielsko-Biała',
+                description: 'Local training coverage.',
+                link: 'https://example.org/training',
+              },
+              eventLocation: {
+                placeId: '3103402',
+                name: 'Bielsko-Biała',
+                countryCode: 'pl',
+                latitude: 49.8224,
+                longitude: 19.0469,
+                precision: 'CITY_CENTER',
+                evidence: {
+                  field: 'DESCRIPTION',
+                  ruleId: 'scheduled-event-before-place',
+                  text: 'W Bielsku-Białej odbyło się szkolenie.',
+                },
+              },
+            },
+          },
+        ],
+        nextCursor: null,
+      },
+    }),
+  )
+  await page.goto('/')
+  const overview = page.getByRole('complementary', {
+    name: 'Top news',
+    exact: true,
+  })
+  await expect(overview.locator('.category-location')).toContainText(
+    'Bielsko-Biała',
+  )
+  await expect(overview.locator('.category')).not.toHaveText('World')
+  await expect(page.locator('.atlas-map')).toHaveAttribute(
+    'data-ready',
+    'true',
+    { timeout: 60000 },
+  )
+  const marker = page.locator('.story-marker[data-story-id="global-located"]')
+  await expect(marker).toBeVisible()
+  await marker.click()
+  await expect(page.locator('.epicenter')).toHaveAttribute(
+    'data-story-id',
+    'global-located',
+  )
+  await expect(page.locator('.atlas-map')).toHaveClass(/street-view/)
+  await expect(
+    page.getByRole('region', { name: 'Coverage details' }),
+  ).toContainText('Approximate city location')
+  await page.getByRole('button', { name: 'Close coverage details' }).click()
+  await page.getByRole('tab', { name: 'Story graph' }).click()
+  await expect(page.getByRole('region', { name: 'Story graph' })).toContainText(
+    'Training in Bielsko-Biała',
+  )
 })

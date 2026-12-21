@@ -79,7 +79,6 @@ export function observationToStory(value: unknown): Story {
   return {
     id,
     headline,
-    category: 'World',
     coordinates: eventLocation?.coordinates,
     eventLocation,
     country: nationId,

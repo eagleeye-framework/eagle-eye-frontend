@@ -1,10 +1,12 @@
 import {
   CalendarDays,
   ChevronRight,
+  MapPin,
   RefreshCw,
   Search,
   WifiOff,
 } from 'lucide-react'
+import { countries } from '../data/areas'
 import type { DataMode, Story } from '../data/types'
 import { displayTime } from './CoverageDetail'
 
@@ -24,6 +26,13 @@ interface Props {
   nextCursor: string | null
   loadingMore: boolean
   loadMore: () => void
+}
+
+function countryName(code: string) {
+  return (
+    countries.find((country) => country.id === code.toLowerCase())?.name ??
+    code.toUpperCase()
+  )
 }
 
 export function Feed(props: Props) {
@@ -157,12 +166,35 @@ export function Feed(props: Props) {
               aria-pressed={props.selectedId === story.id}
             >
               <div className="story-meta">
-                <span
-                  className={`category category-${story.category.toLowerCase()}`}
-                >
-                  {story.category}
-                </span>
-                <span>{story.country.toUpperCase()}</span>
+                {story.category ? (
+                  <span
+                    className={`category category-${story.category.toLowerCase()}`}
+                  >
+                    {story.category}
+                  </span>
+                ) : (
+                  <span
+                    className="category category-location"
+                    title={
+                      story.eventLocation
+                        ? `Approximate city location: ${story.eventLocation.name}`
+                        : 'Country coverage; a specific event city has not been identified.'
+                    }
+                  >
+                    <MapPin size={12} aria-hidden="true" />
+                    <span>
+                      {story.eventLocation?.name ??
+                        `${countryName(story.country)} coverage`}
+                    </span>
+                  </span>
+                )}
+                {story.sample ? (
+                  <span>{story.country.toUpperCase()}</span>
+                ) : (
+                  story.eventLocation && (
+                    <span>{countryName(story.eventLocation.countryCode)}</span>
+                  )
+                )}
               </div>
               <h3>{story.headline}</h3>
               <p>
@@ -171,11 +203,9 @@ export function Feed(props: Props) {
               </p>
               <div className="story-bottom">
                 <span>
-                  {story.eventLocation
-                    ? `${story.eventLocation.name} · approximate`
-                    : story.city
-                      ? story.city.charAt(0).toUpperCase() + story.city.slice(1)
-                      : 'Location unresolved'}
+                  {story.sample && story.city
+                    ? story.city.charAt(0).toUpperCase() + story.city.slice(1)
+                    : story.coverage[0]?.source}
                 </span>
                 <span>
                   {story.coverage.length}{' '}
@@ -208,7 +238,7 @@ export function Feed(props: Props) {
           <span className="legend-dot" />
           {props.mode === 'sample'
             ? 'Illustrative stories · sample data'
-            : 'Approximate cities · unresolved reports stay in the feed'}
+            : 'City markers show approximate locations'}
         </div>
       )}
     </aside>

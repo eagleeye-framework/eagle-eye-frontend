@@ -23,7 +23,7 @@ export interface Coverage {
 export interface Story {
   id: string
   headline: string
-  category:
+  category?:
     'Environment' | 'Infrastructure' | 'Community' | 'Transport' | 'World'
   country: string
   region?: string
