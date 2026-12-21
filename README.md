@@ -109,7 +109,7 @@ choosing a country, and choosing a known city fills in its parent region.
 
 ## Current live news
 
-The live feed shows articles published within the last rolling seven days, using
+The live feed shows articles published within the last rolling 24 hours, using
 RSS `pubDate` or provider `published_at` / `publishedAt`, including timezone offsets.
 Recent collection does not make an older article current. Missing, invalid,
 timezone-free and future publication dates are excluded from the current view.
@@ -121,7 +121,7 @@ same filtered stories. A page may be empty while a continuation cursor still exi
 use Load more to inspect subsequent observations. The country API must apply the same publication-time window before pagination;
 its corresponding backend change is tracked separately.
 The sample atlas remains an explicitly labeled, fixed fictional demonstration.
-A separate history browsing section remains planned.
+History opens in a modal window and loads older publications from the Gateway.
 
 ## Live geographic markers
 
@@ -150,10 +150,10 @@ older API responses without the field remain supported.
 The atlas toolbar contains the single Map view / Story graph switch on desktop
 and mobile. The header has no account avatar until accounts are available.
 News headings, search and status messages use plain news terminology.
-Slate surfaces use lavender for controls, teal for location search, coral for the
+Off-white surfaces use blue for controls, teal for location search, coral for the
 selected story, and colored category labels. These colors do not indicate source
 verification or alert severity. Sample stories remain labeled, and live news
-continues to use the Gateway and the rolling seven-day publication window.
+continues to use the Gateway and the rolling 24-hour publication window.
 
 Visual references (fictional sample atlas, reduced motion enabled):
 [desktop](docs/screenshots/dashboard-desktop.jpg),
@@ -180,13 +180,19 @@ coordinates produce markers. Sample mode remains explicitly labeled.
 
 Deploy Eagle Eye's `/api/feeds/latest` and Gateway's `/api/news/latest` before
 activating this frontend. Country services retain publication parsing/filtering;
-the frontend retains its existing seven-day display guard. APISIX must forward
+the frontend retains its existing 24-hour display guard. APISIX must forward
 the new Gateway path if its routes are explicitly listed. No server route or
 secret changes are included here.
 
-Ongoing events and History are compact expandable rows beneath the feed. Opening them shows **In development**
-while the map and feed remain visible. On mobile, the sidebar stacks
-below the map. No separate page-level news navigation is shown.
+History, Ongoing events and About this place each open native modal windows.
+History loads `/api/news/history` only while its window is open, scoped to the main
+country/place selection, with an independent keyword search, cursor paging, refresh
+and article coverage. It shows reports strictly older than 24 hours and retains
+normalized Gateway publication timestamps. Unknown/future dates remain excluded;
+there is no arbitrary 30-day cap. The current feed stays in place behind the window.
+Closing the window aborts its pending requests and restores focus to its trigger.
+Ongoing events still displays **In development**. Sample mode has no archive fixtures.
+On mobile, the sidebar stacks below the map and modal content scrolls within the viewport.
 
 **About this place** opens a modal for the selected event city or selected area.
 It is reserved for local history, cultural facts and travel tips, separate from
@@ -194,7 +200,7 @@ the news archive. For now it shows **In development**. Without a selected place,
 it prompts for a country, region or city. The modal supports Escape, backdrop and
 close-button dismissal, modal keyboard focus, and focus return to its trigger.
 
-No mock events, ranking, inferred active status or archive requests are added.
+No mock events, ranking or inferred active status are added.
 The general place-lookup integration described below supports map navigation only. Dev/prod server separation remains deferred; the requested
 future mapping is develop → dev and main → production.
 
@@ -222,3 +228,26 @@ not claim that every keyword-search result happened there.
 
 Registry lookup visual previews (intercepted GeoNames response, empty news feed):
 [desktop](docs/screenshots/registry-place-desktop.jpg), [mobile](docs/screenshots/registry-place-mobile.jpg).
+
+## Light dashboard and modal sections
+
+The dashboard now uses off-white surfaces, dark slate text, blue accents and clearer
+controls. The free [OpenFreeMap Liberty style](https://openfreemap.org/quick_start/)
+provides a familiar light road map with parks, waterways and place labels. Attribution,
+anchored event markers, globe rotation/drag/pause/reset and reduced motion remain.
+This is not a Google Maps integration and needs no Google API key.
+
+History, Ongoing and place information share one native dialog component for focus
+trapping, Escape, backdrop and close-button dismissal. History reuses the existing
+feed adapter/hook/component; archive articles are not removed by the current-news
+24-hour filter. Current-news ranking will later come from the enricher.
+
+
+Current UI previews use clearly labeled screenshot fixtures, not live reports:
+[desktop](docs/screenshots/light-dashboard-desktop.jpg),
+[mobile](docs/screenshots/light-dashboard-mobile.jpg),
+[History desktop](docs/screenshots/history-dialog-desktop.jpg),
+[History mobile](docs/screenshots/history-dialog-mobile.jpg),
+[Ongoing popup](docs/screenshots/ongoing-dialog-mobile.jpg).
+The [street-map preview](docs/screenshots/light-street-map-desktop.jpg) uses the
+explicitly labeled sample atlas on a real basemap.

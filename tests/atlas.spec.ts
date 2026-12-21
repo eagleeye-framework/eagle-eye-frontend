@@ -300,7 +300,7 @@ test('Poland locality selections send the selected Polish names to Gateway', asy
   ).toBeVisible()
 })
 
-test('weekly publications exclude recollected old news and expire after paging', async ({
+test('daily publications exclude recollected old news and expire after paging', async ({
   page,
 }) => {
   const now = new Date('2026-12-20T12:00:00Z')
@@ -312,7 +312,7 @@ test('weekly publications exclude recollected old news and expire after paging',
     const dates = continuation
       ? [['recent', '2026-12-20T11:00:00Z']]
       : [
-          ['expiring', 'Sun, 13 Dec 2026 13:00:30 +0100'],
+          ['expiring', 'Sat, 19 Dec 2026 13:00:30 +0100'],
           ['recollected-old', 'Thu, 10 Dec 2026 08:10:00 +0100'],
           ['undated', undefined],
           ['invalid', 'bad date'],
@@ -617,4 +617,102 @@ test('registry lookup positions local and unlisted names without inventing event
     await expect(page.locator('.atlas-map')).toHaveClass(/street-view/)
     await expect(page.locator('.story-marker')).toHaveCount(0)
   }
+})
+
+test('History opens an archive window with paging, filters, coverage and focus return', async ({
+  page,
+}) => {
+  const now = new Date('2026-12-20T12:00:00Z')
+  await page.clock.install({ time: now })
+  const calls: URL[] = []
+  const item = (id: string, publishedAt: string) => ({
+    nationId: 'pl',
+    publishedAt,
+    observation: {
+      id,
+      rssItem: {
+        title: id,
+        description: 'Archived report',
+        pubDate: 'nonstandard upstream date',
+      },
+    },
+  })
+  await page.route('**/api/news/latest?*', (route) =>
+    route.fulfill({
+      json: {
+        items: [item('Current headline', '2026-12-20T11:00:00Z')],
+        nextCursor: null,
+      },
+    }),
+  )
+  await page.route('**/api/news?*', (route) =>
+    route.fulfill({ json: { items: [], nextCursor: null } }),
+  )
+  await page.route('**/api/news/history?*', (route) => {
+    const url = new URL(route.request().url())
+    calls.push(url)
+    const continuation = url.searchParams.has('cursor')
+    return route.fulfill({
+      json: {
+        items: [
+          item(
+            continuation ? 'Older archive headline' : 'Archive headline',
+            continuation ? '2026-10-01T10:00:00Z' : '2026-12-18T10:00:00Z',
+          ),
+        ],
+        nextCursor: continuation ? null : 'history-next',
+      },
+    })
+  })
+  await page.goto('/')
+  await expect(page.locator('.feed-story')).toContainText('Current headline')
+  expect(calls).toHaveLength(0)
+  const trigger = page.getByRole('button', { name: 'History', exact: true })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'History', exact: true })
+  const history = dialog.getByRole('complementary', {
+    name: 'History',
+    exact: true,
+  })
+  await expect(history.locator('.feed-story')).toContainText('Archive headline')
+  await expect(dialog).toContainText('Reports published more than 24 hours ago')
+  expect(calls[0].searchParams.get('size')).toBe('20')
+  expect(calls[0].searchParams.has('nationId')).toBe(false)
+  await history.locator('.feed-story').click()
+  await expect(
+    dialog.getByRole('region', { name: 'Coverage details' }),
+  ).toContainText('Archive headline')
+  await dialog.getByRole('button', { name: 'Close coverage details' }).click()
+  await history.getByRole('button', { name: 'Load more news' }).click()
+  await expect(history.locator('.feed-story')).toHaveCount(2)
+  expect(calls.at(-1)?.searchParams.get('cursor')).toBe('history-next')
+  await history.getByRole('searchbox', { name: 'Search news' }).fill('Archive')
+  await history.getByRole('button', { name: 'Submit search' }).click()
+  await expect(history.locator('.feed-story')).toHaveCount(1)
+  expect(calls.at(-1)?.searchParams.get('keyword')).toBe('Archive')
+  expect(calls.at(-1)?.searchParams.has('cursor')).toBe(false)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await expect(
+    page.getByRole('complementary', { name: 'Top news', exact: true }),
+  ).toContainText('Current headline')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .fill('Poland')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .press('Enter')
+  await trigger.click()
+  await expect.poll(() => calls.at(-1)?.searchParams.get('nationId')).toBe('pl')
+  await dialog.getByRole('button', { name: 'Close history' }).click()
+  await page
+    .getByRole('button', { name: 'Ongoing events', exact: true })
+    .click()
+  const ongoing = page.getByRole('dialog', {
+    name: 'Ongoing events',
+    exact: true,
+  })
+  await expect(ongoing).toContainText('In development')
+  await ongoing.getByRole('button', { name: 'Close ongoing events' }).click()
 })

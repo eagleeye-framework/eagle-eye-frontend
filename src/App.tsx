@@ -15,9 +15,10 @@ import { Brand } from './components/Icons'
 import { CoverageDetail } from './components/CoverageDetail'
 import { Feed } from './components/Feed'
 import { NewsSections } from './components/NewsSections'
+import { NewsDialog } from './components/NewsDialog'
 import { PlaceDetails } from './components/PlaceDetails'
 import { StoryGraph } from './components/StoryGraph'
-import { countries, globalSelection } from './data/areas'
+import { countries, globalSelection, gatewayCountryIds } from './data/areas'
 import type { Coverage, DataMode, Selection, Story } from './data/types'
 import { useFeed } from './hooks/useFeed'
 import { usePlaceArea } from './hooks/usePlaceArea'
@@ -27,6 +28,9 @@ export default function App() {
   const [selection, setSelection] = useState<Selection>(globalSelection)
   const [keyword, setKeyword] = useState('')
   const [placeOpen, setPlaceOpen] = useState(false)
+  const [newsDialog, setNewsDialog] = useState<'history' | 'ongoing' | null>(
+    null,
+  )
   const [mode, setMode] = useState<DataMode>('gateway')
   const [view, setView] = useState<'map' | 'graph'>('map')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -119,7 +123,7 @@ export default function App() {
               The world, in context<span>.</span>
             </h1>
             <p>
-              Discover the past week’s news. Explore the places behind the
+              Discover the past day’s news. Explore the places behind the
               headlines.
             </p>
           </div>
@@ -167,7 +171,7 @@ export default function App() {
               <span className="area-label">
                 <Layers2 size={14} />
                 {area.id === 'global'
-                  ? `${countries.length} countries`
+                  ? `${mode === 'gateway' ? gatewayCountryIds.length : countries.length} countries`
                   : area.name}
               </span>
             </div>
@@ -269,7 +273,11 @@ export default function App() {
               selectedId={selected?.id}
               onSelect={selectStory}
             />
-            <NewsSections onAboutPlace={() => setPlaceOpen(true)} />
+            <NewsSections
+              onHistory={() => setNewsDialog('history')}
+              onOngoing={() => setNewsDialog('ongoing')}
+              onAboutPlace={() => setPlaceOpen(true)}
+            />
           </div>
         </div>
         <footer className="page-footer">
@@ -280,6 +288,14 @@ export default function App() {
           <span>Public sources. Connected stories.</span>
         </footer>
       </main>
+      {newsDialog && (
+        <NewsDialog
+          section={newsDialog}
+          mode={mode}
+          query={query}
+          onClose={() => setNewsDialog(null)}
+        />
+      )}
       {placeOpen && (
         <PlaceDetails
           placeName={

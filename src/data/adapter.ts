@@ -1,8 +1,15 @@
-import { cities, regions } from './areas'
+import { cities, regions, gatewayCountryIds } from './areas'
 import { readEventLocation } from './eventLocation'
 import { sampleStories } from './sample'
-import { isRecentPublication } from './recency'
-import type { Coverage, DataMode, FeedPage, FeedQuery, Story } from './types'
+import { isPublicationInView } from './recency'
+import type {
+  Coverage,
+  DataMode,
+  FeedPage,
+  FeedQuery,
+  FeedView,
+  Story,
+} from './types'
 
 type JsonRecord = Record<string, unknown>
 
@@ -50,6 +57,7 @@ export function observationToStory(value: unknown): Story {
   const summary = plainText(content.description) ?? plainText(content.content)
   const url = safeArticleUrl(content.link ?? content.url)
   const publishedAt =
+    text(item.publishedAt) ??
     text(content.pubDate) ??
     text(content.published_at) ??
     text(content.publishedAt)
@@ -87,11 +95,17 @@ export async function fetchFeed(
   query: FeedQuery,
   cursor: string | null,
   signal: AbortSignal,
+  view: FeedView = 'current',
 ): Promise<FeedPage> {
   const overview =
-    !query.country && !query.region && !query.city && !query.keyword.trim()
+    view === 'current' &&
+    !query.country &&
+    !query.region &&
+    !query.city &&
+    !query.keyword.trim()
   if (mode === 'sample') {
     signal.throwIfAborted()
+    if (view === 'history') return { stories: [], nextCursor: null }
     const keyword = query.keyword.toLocaleLowerCase()
     return {
       stories: sampleStories
@@ -109,12 +123,12 @@ export async function fetchFeed(
       nextCursor: null,
     }
   }
-  if (query.country && !['pl', 'it'].includes(query.country)) {
+  if (query.country && !gatewayCountryIds.includes(query.country)) {
     throw new Error(
       'The Gateway currently serves Poland and Italy. Explore Portugal in the sample atlas.',
     )
   }
-  const endpoint = `${(import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')}/api/news${overview ? '/latest' : ''}`
+  const endpoint = `${(import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')}/api/news${view === 'history' ? '/history' : overview ? '/latest' : ''}`
   const params = new URLSearchParams({ size: overview ? '10' : '20' })
   if (query.country) params.set('nationId', query.country)
   const areaKeyword =
@@ -145,7 +159,7 @@ export async function fetchFeed(
   const now = Date.now()
   const stories = body.items
     .map(observationToStory)
-    .filter((story) => isRecentPublication(story.publishedAt, now))
+    .filter((story) => isPublicationInView(story.publishedAt, view, now))
   const search = query.keyword.trim().toLocaleLowerCase()
   return {
     stories:
