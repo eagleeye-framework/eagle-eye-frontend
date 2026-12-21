@@ -487,9 +487,28 @@ test('live approximate city markers preserve selection, pan and reset', async ({
   await expect(page.locator('.epicenter')).toHaveCount(0)
 })
 
-test('global overview reserves top ten without presenting ordinary articles as ranked news', async ({
+test('global overview shows ten latest stories across countries and restores them on reset', async ({
   page,
 }) => {
+  const latestCalls: URL[] = []
+  await page.route('**/api/news/latest?*', (route) => {
+    latestCalls.push(new URL(route.request().url()))
+    return route.fulfill({
+      json: {
+        items: Array.from({ length: 10 }, (_, index) => ({
+          nationId: index % 2 ? 'pl' : 'it',
+          observation: {
+            id: `latest-${index}`,
+            rssItem: {
+              title: `Latest country story ${index + 1}`,
+              pubDate: new Date(Date.now() - index * 60_000).toISOString(),
+            },
+          },
+        })),
+        nextCursor: 'another-page',
+      },
+    })
+  })
   await page.route('**/api/news?*', (route) =>
     route.fulfill({
       json: {
@@ -497,9 +516,9 @@ test('global overview reserves top ten without presenting ordinary articles as r
           {
             nationId: 'pl',
             observation: {
-              id: 'ordinary-report',
+              id: 'local-report',
               rssItem: {
-                title: 'Ordinary unranked article',
+                title: 'Country news',
                 pubDate: new Date().toISOString(),
               },
             },
@@ -514,14 +533,19 @@ test('global overview reserves top ten without presenting ordinary articles as r
     name: 'Top news',
     exact: true,
   })
-  await expect(overview).toContainText('In development')
-  await expect(overview).toContainText(
-    '10 hottest stories across all available countries',
-  )
-  await expect(page.locator('.feed-story')).toHaveCount(0)
+  await expect(overview.locator('.feed-story')).toHaveCount(10)
+  await expect(overview).toContainText('Newest first')
+  await expect(overview).not.toContainText('In development')
   await expect(
-    page.getByRole('button', { name: 'Top news', exact: true }),
+    overview.getByRole('button', { name: 'Load more news' }),
   ).toHaveCount(0)
+  expect(latestCalls[0].searchParams.get('size')).toBe('10')
+  expect(latestCalls[0].searchParams.has('nationId')).toBe(false)
+  await overview.locator('.feed-story').first().click()
+  await expect(
+    page.getByRole('region', { name: 'Coverage details' }),
+  ).toContainText('Latest country story 1')
+  await page.getByRole('button', { name: 'Close coverage details' }).click()
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
     .fill('Poland')
@@ -533,8 +557,8 @@ test('global overview reserves top ten without presenting ordinary articles as r
   ).toBeVisible()
   await expect(page.locator('.feed-story')).toHaveCount(1)
   await page.getByRole('button', { name: 'Global view', exact: true }).click()
-  await expect(overview).toBeVisible()
-  await expect(page.locator('.feed-story')).toHaveCount(0)
+  await expect(overview.locator('.feed-story')).toHaveCount(10)
+  expect(latestCalls.length).toBeGreaterThanOrEqual(2)
 })
 
 test('registry lookup positions local and unlisted names without inventing event markers', async ({

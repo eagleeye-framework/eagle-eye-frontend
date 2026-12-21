@@ -88,20 +88,24 @@ export async function fetchFeed(
   cursor: string | null,
   signal: AbortSignal,
 ): Promise<FeedPage> {
+  const overview =
+    !query.country && !query.region && !query.city && !query.keyword.trim()
   if (mode === 'sample') {
     signal.throwIfAborted()
     const keyword = query.keyword.toLocaleLowerCase()
     return {
-      stories: sampleStories.filter(
-        (story) =>
-          (!query.country || story.country === query.country) &&
-          (!query.region || story.region === query.region) &&
-          (!query.city || story.city === query.city) &&
-          (!keyword ||
-            `${story.headline} ${story.summary ?? ''}`
-              .toLocaleLowerCase()
-              .includes(keyword)),
-      ),
+      stories: sampleStories
+        .filter(
+          (story) =>
+            (!query.country || story.country === query.country) &&
+            (!query.region || story.region === query.region) &&
+            (!query.city || story.city === query.city) &&
+            (!keyword ||
+              `${story.headline} ${story.summary ?? ''}`
+                .toLocaleLowerCase()
+                .includes(keyword)),
+        )
+        .slice(0, overview ? 10 : undefined),
       nextCursor: null,
     }
   }
@@ -110,8 +114,8 @@ export async function fetchFeed(
       'The Gateway currently serves Poland and Italy. Explore Portugal in the sample atlas.',
     )
   }
-  const endpoint = `${(import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')}/api/news`
-  const params = new URLSearchParams({ size: '20' })
+  const endpoint = `${(import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')}/api/news${overview ? '/latest' : ''}`
+  const params = new URLSearchParams({ size: overview ? '10' : '20' })
   if (query.country) params.set('nationId', query.country)
   const areaKeyword =
     cities.find((area) => area.id === query.city)?.name ??
@@ -152,6 +156,6 @@ export async function fetchFeed(
               .includes(search),
           )
         : stories,
-    nextCursor: text(body.nextCursor) ?? null,
+    nextCursor: overview ? null : (text(body.nextCursor) ?? null),
   }
 }

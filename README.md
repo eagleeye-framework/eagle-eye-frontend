@@ -162,12 +162,27 @@ Visual references (fictional sample atlas, reduced motion enabled):
 
 ## News and place sidebar
 
-The default global view reserves the feed panel for the **10 hottest stories
-combined across all available countries**. This ranking is not wired yet: the
-panel shows **In development**, and no unranked articles or markers are presented
-as hottest news. Selecting a country/region/city or submitting a text search
-shows the existing **Latest news** feed instead. Clearing all filters restores
-the global overview. Top news is not a separate navigation section.
+Latest integration previews (clearly labeled screenshot fixtures, not live reports):
+[desktop](docs/screenshots/global-latest-desktop.jpg) and
+[mobile](docs/screenshots/global-latest-mobile.jpg).
+
+The default global **Top news** view requests `/api/news/latest?size=10` from the
+Gateway and displays up to ten stories total across all configured countries.
+Stories follow the Gateway's publication-time order; importance scoring is not
+implemented. The panel labels this as “Newest first,” supports refresh and usable
+loading/empty/error states, and refreshes every minute while visible. It has no
+load-more button: the overview remains bounded to ten articles.
+
+Selecting a country/region/city or submitting a text search uses the existing
+`/api/news` feed with its cursor pagination. Clearing filters restores global
+Latest. Story selection is shared with the map and graph; only supplied event
+coordinates produce markers. Sample mode remains explicitly labeled.
+
+Deploy Eagle Eye's `/api/feeds/latest` and Gateway's `/api/news/latest` before
+activating this frontend. Country services retain publication parsing/filtering;
+the frontend retains its existing seven-day display guard. APISIX must forward
+the new Gateway path if its routes are explicitly listed. No server route or
+secret changes are included here.
 
 Ongoing events and History are compact expandable rows beneath the feed. Opening them shows **In development**
 while the map and feed remain visible. On mobile, the sidebar stacks
