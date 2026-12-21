@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test'
 
+// UI flows supply their own Gateway fixtures; the global initial request must not
+// depend on a server at localhost:9080. Individual tests override this route.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/news/latest?*', (route) =>
+    route.fulfill({ json: { items: [], nextCursor: null } }),
+  )
+})
+
 test('globe to Porto, coverage, graph, anchored panning and reset', async ({
   page,
 }) => {
@@ -641,7 +649,10 @@ test('History opens an archive window with paging, filters, coverage and focus r
   page,
 }) => {
   const now = new Date('2026-12-20T12:00:00Z')
-  await page.clock.install({ time: now })
+  // Freeze publication dates without replacing timers or animation frames used
+  // by native dialogs and Playwright's click-stability checks.
+  await page.clock.setFixedTime(now)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const calls: URL[] = []
   const item = (id: string, publishedAt: string) => ({
     nationId: 'pl',
@@ -723,7 +734,17 @@ test('History opens an archive window with paging, filters, coverage and focus r
     .press('Enter')
   await trigger.click()
   await expect.poll(() => calls.at(-1)?.searchParams.get('nationId')).toBe('pl')
+  // A recorded request is not yet a rendered response. Wait until the reopened
+  // window has finished switching from the loading state to archive content.
+  await expect(history.locator('.feed-story')).toHaveCount(1)
+  await expect(history.locator('.feed-story')).toContainText('Archive headline')
+  await expect(history.locator('.feed-list')).toHaveAttribute(
+    'aria-busy',
+    'false',
+  )
   await dialog.getByRole('button', { name: 'Close history' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger).toBeFocused()
   await page
     .getByRole('button', { name: 'Ongoing events', exact: true })
     .click()
