@@ -731,6 +731,15 @@ test('History opens an archive window with paging, filters, coverage and focus r
   await page.goto('/')
   await expect(page.locator('.feed-story')).toContainText('Current headline')
   expect(calls).toHaveLength(0)
+  await expect(
+    page.getByRole('button', { name: 'History', exact: true }),
+  ).toHaveCount(0)
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .fill('Poland')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .press('Enter')
   const trigger = page.getByRole('button', { name: 'History', exact: true })
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: 'History', exact: true })
@@ -741,7 +750,7 @@ test('History opens an archive window with paging, filters, coverage and focus r
   await expect(history.locator('.feed-story')).toContainText('Archive headline')
   await expect(dialog).toContainText('Reports published more than 24 hours ago')
   expect(calls[0].searchParams.get('size')).toBe('20')
-  expect(calls[0].searchParams.has('nationId')).toBe(false)
+  expect(calls[0].searchParams.get('nationId')).toBe('pl')
   await history.locator('.feed-story').click()
   await expect(
     dialog.getByRole('region', { name: 'Coverage details' }),
@@ -759,8 +768,8 @@ test('History opens an archive window with paging, filters, coverage and focus r
   await expect(dialog).toHaveCount(0)
   await expect(trigger).toBeFocused()
   await expect(
-    page.getByRole('complementary', { name: 'Top news', exact: true }),
-  ).toContainText('Current headline')
+    page.getByRole('button', { name: 'Latest news', exact: true }),
+  ).toBeVisible()
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
     .fill('Poland')

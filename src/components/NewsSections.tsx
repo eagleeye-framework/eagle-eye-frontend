@@ -1,36 +1,56 @@
-import { Archive, BookOpen, ChevronRight, Clock3 } from 'lucide-react'
+import { Archive, BookOpen, Clock3, MapPin, Newspaper } from 'lucide-react'
 
 interface Props {
+  placeName: string
+  scope: string
+  onLatest: () => void
   onHistory: () => void
   onOngoing: () => void
   onAboutPlace: () => void
 }
 
-export function NewsSections({ onHistory, onOngoing, onAboutPlace }: Props) {
-  const sections = [
-    { label: 'Ongoing events', icon: Clock3, onClick: onOngoing },
-    { label: 'History', icon: Archive, onClick: onHistory },
-    { label: 'About this place', icon: BookOpen, onClick: onAboutPlace },
-  ]
+export function NewsSections({
+  placeName,
+  scope,
+  onLatest,
+  onHistory,
+  onOngoing,
+  onAboutPlace,
+}: Props) {
   return (
-    <section className="sidebar-sections" aria-label="More sections">
-      {sections.map(({ label, icon: Icon, onClick }) => (
-        <button
-          key={label}
-          type="button"
-          className="about-place-button"
-          aria-haspopup="dialog"
-          onClick={onClick}
-        >
-          <Icon size={17} aria-hidden="true" />
-          <span>{label}</span>
-          <ChevronRight
-            className="section-chevron"
-            size={15}
-            aria-hidden="true"
-          />
+    <section
+      className="location-context"
+      aria-label={`${placeName} information`}
+    >
+      <div className="location-context-heading">
+        <span className="location-context-icon">
+          <MapPin size={20} aria-hidden="true" />
+        </span>
+        <div>
+          <span className="eyebrow">{scope}</span>
+          <h2>{placeName}</h2>
+        </div>
+      </div>
+      <div className="location-actions">
+        <button type="button" aria-haspopup="dialog" onClick={onLatest}>
+          <Newspaper size={16} aria-hidden="true" /> Latest news
         </button>
-      ))}
+        <button type="button" aria-haspopup="dialog" onClick={onAboutPlace}>
+          <BookOpen size={16} aria-hidden="true" /> About this place
+        </button>
+        <button type="button" aria-haspopup="dialog" onClick={onHistory}>
+          <Archive size={16} aria-hidden="true" /> History
+        </button>
+      </div>
+      <button
+        className="location-ongoing"
+        type="button"
+        aria-haspopup="dialog"
+        onClick={onOngoing}
+      >
+        <Clock3 size={14} aria-hidden="true" /> Ongoing events
+        <span>In development</span>
+      </button>
     </section>
   )
 }
