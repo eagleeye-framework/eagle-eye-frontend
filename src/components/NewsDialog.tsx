@@ -7,15 +7,36 @@ import { Feed } from './Feed'
 import { SectionDialog } from './SectionDialog'
 
 interface Props {
-  section: 'history' | 'ongoing'
+  section: 'latest' | 'history' | 'ongoing'
   mode: DataMode
+  selectedStoryId?: string
+  placeName?: string
+  onStory?: (story: Story) => void
   query: FeedQuery
   onClose: () => void
 }
 
-export function NewsDialog({ section, mode, query, onClose }: Props) {
-  if (section === 'history')
-    return <HistoryDialog mode={mode} query={query} onClose={onClose} />
+export function NewsDialog({
+  section,
+  mode,
+  query,
+  placeName,
+  onStory,
+  selectedStoryId,
+  onClose,
+}: Props) {
+  if (section !== 'ongoing')
+    return (
+      <TimelineDialog
+        section={section}
+        mode={mode}
+        query={query}
+        placeName={placeName}
+        onStory={onStory}
+        selectedStoryId={section === 'latest' ? selectedStoryId : undefined}
+        onClose={onClose}
+      />
+    )
   return (
     <SectionDialog
       title="Ongoing events"
@@ -36,28 +57,47 @@ export function NewsDialog({ section, mode, query, onClose }: Props) {
   )
 }
 
-function HistoryDialog({ mode, query, onClose }: Omit<Props, 'section'>) {
+function TimelineDialog({
+  section,
+  mode,
+  query,
+  placeName,
+  onStory,
+  selectedStoryId,
+  onClose,
+}: Props) {
   const [keyword, setKeyword] = useState(query.keyword)
-  const [selected, setSelected] = useState<Story>()
-  const feed = useFeed(mode, { ...query, keyword }, 'history')
-  const selectedStory = feed.stories.find((story) => story.id === selected?.id)
+  const [selected, setSelected] = useState<string | undefined>(selectedStoryId)
+  const history = section === 'history'
+  const title = history ? 'History' : 'Latest news'
+  const feed = useFeed(
+    mode,
+    { ...query, keyword },
+    history ? 'history' : 'current',
+  )
+  const selectedStory = feed.stories.find((story) => story.id === selected)
   return (
     <SectionDialog
-      title="History"
-      description="Reports published more than 24 hours ago."
+      title={title}
+      description={`${placeName ? `${placeName} · ` : ''}${
+        history
+          ? 'Reports published more than 24 hours ago.'
+          : 'Reports published in the last 24 hours.'
+      }`}
       eyebrow={
         <>
-          <Archive size={16} aria-hidden="true" /> NEWS ARCHIVE
+          <Archive size={16} aria-hidden="true" />{' '}
+          {history ? 'NEWS ARCHIVE' : 'LATEST NEWS'}
         </>
       }
-      closeLabel="Close history"
+      closeLabel={history ? 'Close history' : 'Close latest news'}
       onClose={onClose}
       className="history-dialog"
       actions={
         <button
           type="button"
           className="icon-button"
-          aria-label="Refresh history"
+          aria-label={history ? 'Refresh history' : 'Refresh latest news'}
           onClick={() => {
             setSelected(undefined)
             feed.refresh()
@@ -73,7 +113,7 @@ function HistoryDialog({ mode, query, onClose }: Omit<Props, 'section'>) {
     >
       <Feed
         {...feed}
-        history
+        history={history}
         embedded
         mode={mode}
         keyword={keyword}
@@ -82,7 +122,10 @@ function HistoryDialog({ mode, query, onClose }: Omit<Props, 'section'>) {
           setSelected(undefined)
         }}
         selectedId={selectedStory?.id}
-        onSelect={setSelected}
+        onSelect={(story) => {
+          setSelected(story.id)
+          if (!history) onStory?.(story)
+        }}
       />
       {selectedStory && (
         <CoverageDetail

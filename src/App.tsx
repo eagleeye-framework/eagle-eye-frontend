@@ -28,9 +28,9 @@ export default function App() {
   const [selection, setSelection] = useState<Selection>(globalSelection)
   const [keyword, setKeyword] = useState('')
   const [placeOpen, setPlaceOpen] = useState(false)
-  const [newsDialog, setNewsDialog] = useState<'history' | 'ongoing' | null>(
-    null,
-  )
+  const [newsDialog, setNewsDialog] = useState<
+    'latest' | 'history' | 'ongoing' | null
+  >(null)
   const [mode, setMode] = useState<DataMode>('gateway')
   const [view, setView] = useState<'map' | 'graph'>('map')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -61,6 +61,14 @@ export default function App() {
     (mode === 'sample' && selection.city
       ? (stories.find((story) => story.coordinates) ?? stories[0])
       : undefined)
+
+  const focusedPlace = selection.country
+    ? area.id === 'global'
+      ? selection.city ||
+        selection.region ||
+        countries.find((country) => country.id === selection.country)?.name
+      : area.name
+    : undefined
 
   const selectedCoverage = selected?.coverage.find(
     (item) => item.id === coverage?.id,
@@ -260,24 +268,39 @@ export default function App() {
               </span>
             </div>
           </section>
-          <div className="news-sidebar">
-            <Feed
-              {...feed}
-              overview={globalOverview}
-              mode={mode}
-              keyword={keyword}
-              onKeyword={(value) => {
-                setKeyword(value)
-                setCoverage(undefined)
-              }}
-              selectedId={selected?.id}
-              onSelect={selectStory}
-            />
-            <NewsSections
-              onHistory={() => setNewsDialog('history')}
-              onOngoing={() => setNewsDialog('ongoing')}
-              onAboutPlace={() => setPlaceOpen(true)}
-            />
+          <div
+            className={`news-sidebar${focusedPlace ? ' location-focused' : ''}`}
+          >
+            {focusedPlace && (
+              <NewsSections
+                placeName={focusedPlace}
+                scope={
+                  selection.city
+                    ? 'City'
+                    : selection.region
+                      ? 'Region'
+                      : 'Country'
+                }
+                onLatest={() => setNewsDialog('latest')}
+                onHistory={() => setNewsDialog('history')}
+                onOngoing={() => setNewsDialog('ongoing')}
+                onAboutPlace={() => setPlaceOpen(true)}
+              />
+            )}
+            {!focusedPlace && (
+              <Feed
+                {...feed}
+                overview={globalOverview}
+                mode={mode}
+                keyword={keyword}
+                onKeyword={(value) => {
+                  setKeyword(value)
+                  setCoverage(undefined)
+                }}
+                selectedId={selected?.id}
+                onSelect={selectStory}
+              />
+            )}
           </div>
         </div>
         <footer className="page-footer">
@@ -293,15 +316,18 @@ export default function App() {
           section={newsDialog}
           mode={mode}
           query={query}
+          placeName={focusedPlace}
+          selectedStoryId={selected?.id}
+          onStory={(story) => {
+            selectStory(story)
+            setCoverage(undefined)
+          }}
           onClose={() => setNewsDialog(null)}
         />
       )}
       {placeOpen && (
         <PlaceDetails
-          placeName={
-            selected?.eventLocation?.name ??
-            (area.id === 'global' ? undefined : area.name)
-          }
+          placeName={focusedPlace}
           onClose={() => setPlaceOpen(false)}
         />
       )}
