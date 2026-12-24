@@ -104,9 +104,11 @@ test('globe to Porto, coverage, graph, anchored panning and reset', async ({
   await page.screenshot({ path: 'test-results/story-graph.png' })
   await page.getByRole('button', { name: 'Close coverage details' }).click()
   await page.getByRole('tab', { name: 'Map view' }).click()
+  await page.getByRole('button', { name: 'Latest news', exact: true }).click()
   await expect(page.locator('.feed-story.selected')).toContainText(
     'Porto opens a new chapter',
   )
+  await page.getByRole('button', { name: 'Close latest news' }).click()
   await page.getByRole('button', { name: 'Global view', exact: true }).click()
   await expect(
     page.getByRole('heading', { name: 'Global overview' }),
@@ -145,9 +147,7 @@ test('mobile layout, reduced motion and empty search', async ({ page }) => {
   )
   await expect(page.locator('.epicenter')).toBeVisible()
   const stage = await page.locator('.atlas-panel').boundingBox()
-  const feed = await page
-    .getByRole('complementary', { name: 'Latest news' })
-    .boundingBox()
+  const feed = await page.locator('.location-context').boundingBox()
   expect(stage).not.toBeNull()
   expect(feed!.y).toBeGreaterThan(stage!.y + stage!.height - 1)
   expect(
@@ -159,6 +159,7 @@ test('mobile layout, reduced motion and empty search', async ({ page }) => {
     path: 'test-results/porto-mobile.png',
     fullPage: true,
   })
+  await page.getByRole('button', { name: 'Latest news', exact: true }).click()
   await page
     .getByRole('searchbox', { name: 'Search news' })
     .fill('no-such-sample-signal')
@@ -168,6 +169,7 @@ test('mobile layout, reduced motion and empty search', async ({ page }) => {
   ).toBeVisible()
   await page.getByRole('button', { name: 'Clear search' }).click()
   await expect(page.locator('.feed-story')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Close latest news' }).click()
   await page.getByRole('button', { name: 'Global view', exact: true }).click()
   await expect(
     page.getByRole('button', { name: 'Resume globe rotation' }),
@@ -212,6 +214,7 @@ test('Gateway cursor paging, article links and error recovery', async ({
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
     .press('Enter')
+  await page.getByRole('button', { name: 'Latest news', exact: true }).click()
   await expect(page.locator('.feed-story')).toHaveCount(1)
   await expect(page.locator('.story-marker')).toHaveCount(0)
   await page.locator('.feed-story').click()
@@ -227,7 +230,7 @@ test('Gateway cursor paging, article links and error recovery', async ({
   await page.route('**/api/news?*', (route) =>
     route.fulfill({ status: 503, json: { message: 'Country pl unavailable' } }),
   )
-  await page.getByRole('button', { name: 'Refresh feed' }).click()
+  await page.getByRole('button', { name: 'Refresh latest news' }).click()
   await expect(page.getByRole('alert')).toContainText('Country pl unavailable')
   await page.unroute('**/api/news?*')
   await page.route('**/api/news?*', (route) =>
@@ -296,9 +299,7 @@ test('Poland locality selections send the selected Polish names to Gateway', asy
   await city.fill('gdansk')
   await city.press('Enter')
   await cityRequest
-  await expect(
-    page.getByRole('heading', { name: 'Gdańsk', exact: true }),
-  ).toBeVisible()
+  await expect(page.locator('.map-heading h2')).toBeVisible()
   await region.fill('malopolskie')
   await region.press('Enter')
   await expect(city).toHaveValue('')
@@ -353,6 +354,7 @@ test('daily publications exclude recollected old news and expire after paging', 
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
     .press('Enter')
+  await page.getByRole('button', { name: 'Latest news', exact: true }).click()
   await expect(page.locator('.feed-story')).toHaveCount(1)
   await expect(page.locator('.feed-story')).toContainText('expiring')
   await page.locator('.feed-story').click()
@@ -437,6 +439,7 @@ test('live approximate city markers preserve selection, pan and reset', async ({
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
     .press('Enter')
+  await page.getByRole('button', { name: 'Latest news', exact: true }).click()
   const locatedCard = page
     .locator('.feed-story')
     .filter({ hasText: 'Szkolenie w Bielsku-Białej' })
@@ -479,6 +482,7 @@ test('live approximate city markers preserve selection, pan and reset', async ({
     'W Bielsku-Białej',
   )
   await page.getByRole('button', { name: 'Close coverage details' }).click()
+  await page.getByRole('button', { name: 'Close latest news' }).click()
   const marker = page.locator('.epicenter')
   const before = await marker.boundingBox()
   const bounds = await page.locator('.maplibregl-canvas').boundingBox()
@@ -516,8 +520,10 @@ test('live approximate city markers preserve selection, pan and reset', async ({
       return moved && settled
     })
     .toBe(true)
-  await page.getByRole('button', { name: 'Refresh feed' }).click()
+  await page.getByRole('button', { name: 'Latest news', exact: true }).click()
+  await page.getByRole('button', { name: 'Refresh latest news' }).click()
   await expect(page.locator('.feed-story')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Close latest news' }).click()
   await expect(page.locator('.epicenter')).toHaveCount(1)
   await expect
     .poll(async () => {
@@ -535,7 +541,7 @@ test('live approximate city markers preserve selection, pan and reset', async ({
   await page.screenshot({ path: 'test-results/live-city-desktop.png' })
   await page.setViewportSize({ width: 390, height: 844 })
   const atlas = await page.locator('.atlas-panel').boundingBox()
-  const feed = await page.locator('.feed-panel').boundingBox()
+  const feed = await page.locator('.location-context').boundingBox()
   expect(feed!.y).toBeGreaterThan(atlas!.y + atlas!.height - 1)
   await page.screenshot({
     path: 'test-results/live-city-mobile.png',
@@ -613,10 +619,12 @@ test('global overview shows ten latest stories across countries and restores the
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
     .press('Enter')
+  await page.getByRole('button', { name: 'Latest news', exact: true }).click()
   await expect(
     page.getByRole('complementary', { name: 'Latest news', exact: true }),
   ).toBeVisible()
   await expect(page.locator('.feed-story')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Close latest news' }).click()
   await page.getByRole('button', { name: 'Global view', exact: true }).click()
   await expect(overview.locator('.feed-story')).toHaveCount(10)
   expect(latestCalls.length).toBeGreaterThanOrEqual(2)

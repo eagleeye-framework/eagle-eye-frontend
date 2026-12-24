@@ -17,6 +17,7 @@ test('real Gateway search, coverage and continuation cursor', async ({
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
     .press('Enter')
+  await page.getByRole('button', { name: 'Latest news', exact: true }).click()
   await page.getByRole('searchbox', { name: 'Search news' }).fill('Katowice')
   const response = page.waitForResponse((response) => {
     const url = new URL(response.url())

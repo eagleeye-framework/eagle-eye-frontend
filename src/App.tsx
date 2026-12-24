@@ -317,7 +317,11 @@ export default function App() {
           mode={mode}
           query={query}
           placeName={focusedPlace}
-          onStory={selectStory}
+          selectedStoryId={selected?.id}
+          onStory={(story) => {
+            selectStory(story)
+            setCoverage(undefined)
+          }}
           onClose={() => setNewsDialog(null)}
         />
       )}

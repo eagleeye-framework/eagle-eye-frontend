@@ -44,6 +44,7 @@ export function NewsSections({
       </div>
       <button
         className="location-ongoing"
+        aria-label="Ongoing events"
         type="button"
         aria-haspopup="dialog"
         onClick={onOngoing}

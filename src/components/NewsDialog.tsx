@@ -9,6 +9,7 @@ import { SectionDialog } from './SectionDialog'
 interface Props {
   section: 'latest' | 'history' | 'ongoing'
   mode: DataMode
+  selectedStoryId?: string
   placeName?: string
   onStory?: (story: Story) => void
   query: FeedQuery
@@ -21,6 +22,7 @@ export function NewsDialog({
   query,
   placeName,
   onStory,
+  selectedStoryId,
   onClose,
 }: Props) {
   if (section !== 'ongoing')
@@ -31,6 +33,7 @@ export function NewsDialog({
         query={query}
         placeName={placeName}
         onStory={onStory}
+        selectedStoryId={section === 'latest' ? selectedStoryId : undefined}
         onClose={onClose}
       />
     )
@@ -60,10 +63,11 @@ function TimelineDialog({
   query,
   placeName,
   onStory,
+  selectedStoryId,
   onClose,
 }: Props) {
   const [keyword, setKeyword] = useState(query.keyword)
-  const [selected, setSelected] = useState<Story>()
+  const [selected, setSelected] = useState<string | undefined>(selectedStoryId)
   const history = section === 'history'
   const title = history ? 'History' : 'Latest news'
   const feed = useFeed(
@@ -71,7 +75,7 @@ function TimelineDialog({
     { ...query, keyword },
     history ? 'history' : 'current',
   )
-  const selectedStory = feed.stories.find((story) => story.id === selected?.id)
+  const selectedStory = feed.stories.find((story) => story.id === selected)
   return (
     <SectionDialog
       title={title}
@@ -119,7 +123,7 @@ function TimelineDialog({
         }}
         selectedId={selectedStory?.id}
         onSelect={(story) => {
-          setSelected(story)
+          setSelected(story.id)
           if (!history) onStory?.(story)
         }}
       />
