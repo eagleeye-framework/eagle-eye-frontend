@@ -4,6 +4,9 @@ A geographic news dashboard built with React, TypeScript, Vite and MapLibre.
 Explore a rotating globe, move into a street map and follow a selected story
 across the feed, map and coverage graph.
 
+See the [desktop globe](docs/screenshots/atlas-overview.png) and
+[mobile Porto briefing](docs/screenshots/atlas-porto-mobile.png) in Sample atlas mode.
+
 ## Run locally
 
 Use Node 22.22.1, matching `.nvmrc`, CI and Docker.
@@ -350,3 +353,8 @@ Gateway forwards the object unchanged. Older responses without `image` work too.
 Place-image previews: [desktop](docs/screenshots/place-image-desktop.png) and
 [mobile](docs/screenshots/place-image-mobile.png), captured with an illustrative
 API image fixture.
+
+The overview globe uses bundled [Natural Earth 1:110m country boundaries](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson)
+(public domain, geometry only, rounded to three decimal places). OpenFreeMap
+provides street detail from zoom 3.2. The local briefing uses the current feed
+and opens up to four headlines directly from the location sidebar.

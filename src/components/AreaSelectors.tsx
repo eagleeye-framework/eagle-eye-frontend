@@ -1,15 +1,16 @@
 import { MapPin, RotateCcw } from 'lucide-react'
-import { cities, countries, regions } from '../data/areas'
+import { cities, countries, gatewayCountryIds, regions } from '../data/areas'
 import type { Selection } from '../data/types'
 import { AreaSearch } from './AreaSearch'
 
 interface Props {
+  sample: boolean
   selection: Selection
   onChange: (selection: Selection) => void
   onReset: () => void
 }
 
-export function AreaSelectors({ selection, onChange, onReset }: Props) {
+export function AreaSelectors({ selection, sample, onChange, onReset }: Props) {
   const countryRegions = regions.filter(
     (area) => area.parent === selection.country,
   )
@@ -25,7 +26,11 @@ export function AreaSelectors({ selection, onChange, onReset }: Props) {
           key={`country-${selection.country}`}
           label="Country"
           value={selection.country}
-          areas={countries}
+          areas={
+            sample
+              ? countries
+              : countries.filter((area) => gatewayCountryIds.includes(area.id))
+          }
           onSelect={(country) => onChange({ country, region: '', city: '' })}
         />
         <AreaSearch

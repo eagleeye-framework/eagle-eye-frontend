@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CircleHelp, Globe2, Layers2, Map, Network, X } from 'lucide-react'
+import { CircleHelp, Maximize2, Minimize2, Map, Network, X } from 'lucide-react'
 import { AreaSelectors } from './components/AreaSelectors'
 import { AtlasMap } from './components/AtlasMap'
 import { Brand } from './components/Icons'
-import { CoverageDetail } from './components/CoverageDetail'
+import { CoverageDetail, displayTime } from './components/CoverageDetail'
 import { Feed } from './components/Feed'
 import { NewsSections } from './components/NewsSections'
 import { NewsDialog } from './components/NewsDialog'
@@ -14,6 +14,25 @@ import type { Coverage, DataMode, Selection, Story } from './data/types'
 import { useFeed } from './hooks/useFeed'
 import { usePlaceArea } from './hooks/usePlaceArea'
 import { PlaceLookupNotice } from './components/PlaceLookupNotice'
+
+function AtlasClock() {
+  const [date, setDate] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setDate(new Date()), 10000)
+    return () => clearInterval(timer)
+  }, [])
+  return (
+    <time className="atlas-clock" dateTime={date.toISOString()}>
+      {date.toLocaleDateString('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      })}{' '}
+      <b>{date.toISOString().slice(11, 16)} UTC</b>
+    </time>
+  )
+}
 
 export default function App() {
   const [selection, setSelection] = useState<Selection>(globalSelection)
@@ -28,6 +47,12 @@ export default function App() {
   const [coverage, setCoverage] = useState<Coverage>()
   const [resetKey, setResetKey] = useState(0)
   const [focusKey, setFocusKey] = useState(0)
+  const [expanded, setExpanded] = useState(false)
+  useEffect(() => {
+    const update = () => setExpanded(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', update)
+    return () => document.removeEventListener('fullscreenchange', update)
+  }, [])
   const [help, setHelp] = useState(false)
   useEffect(() => {
     if (!help) return
@@ -99,9 +124,27 @@ export default function App() {
       <header className="topbar" inert={help}>
         <Brand />
         <div className="topbar-right">
-          <span className="workspace-label">
-            <Globe2 size={14} /> OPEN-SOURCE NEWS
-          </span>
+          <AtlasClock />
+          <label className="data-mode">
+            <span className={`status-dot ${mode}`} />
+            <select
+              aria-label="Data source"
+              value={mode}
+              onChange={(event) => {
+                if (
+                  event.target.value === 'gateway' &&
+                  !gatewayCountryIds.includes(selection.country)
+                )
+                  reset()
+                setMode(event.target.value as DataMode)
+                setSelectedId(null)
+                setCoverage(undefined)
+              }}
+            >
+              <option value="sample">Sample atlas</option>
+              <option value="gateway">Live news</option>
+            </select>
+          </label>
           <button
             className="icon-button"
             aria-label="About this atlas"
@@ -112,37 +155,30 @@ export default function App() {
         </div>
       </header>
       <main inert={help}>
-        <div className="page-heading">
-          <div>
-            <div className="breadcrumb">
-              <span className="heading-dot" /> WORLD NEWS, LOCAL CONTEXT
-            </div>
-            <h1>
-              The world, in context<span>.</span>
-            </h1>
-            <p>
-              Discover the past day’s news. Explore the places behind the
-              headlines.
-            </p>
-          </div>
-          <label className="data-mode">
-            <span className={`status-dot ${mode}`} />
-            <select
-              aria-label="Data source"
-              value={mode}
-              onChange={(event) => {
-                setMode(event.target.value as DataMode)
-                setSelectedId(null)
-                setCoverage(undefined)
-              }}
-            >
-              <option value="sample">Sample atlas</option>
-              <option value="gateway">Live news</option>
-            </select>
-          </label>
-        </div>
+        <nav className="edition" aria-label="Quick country selection">
+          <h1>News atlas</h1>
+          {countries
+            .filter(
+              (country) =>
+                mode === 'sample' || gatewayCountryIds.includes(country.id),
+            )
+            .map((country) => (
+              <button
+                key={country.id}
+                aria-pressed={selection.country === country.id}
+                onClick={() => {
+                  selectArea({ country: country.id, city: '', region: '' })
+                  setView('map')
+                }}
+              >
+                <i aria-hidden="true" className={'flag ' + country.id} />
+                {country.name}
+              </button>
+            ))}
+        </nav>
         <AreaSelectors
           selection={selection}
+          sample={mode === 'sample'}
           onChange={selectArea}
           onReset={reset}
         />
@@ -166,12 +202,22 @@ export default function App() {
                   <Network size={15} /> Story graph
                 </button>
               </div>
-              <span className="area-label">
-                <Layers2 size={14} />
-                {area.id === 'global'
-                  ? `${mode === 'gateway' ? gatewayCountryIds.length : countries.length} countries`
-                  : area.name}
-              </span>
+              {document.fullscreenEnabled && (
+                <button
+                  className="icon-button expand"
+                  aria-label={expanded ? 'Exit full screen' : 'Full screen map'}
+                  onClick={(event) => {
+                    if (document.fullscreenElement)
+                      void document.exitFullscreen()
+                    else
+                      void event.currentTarget
+                        .closest('section')
+                        ?.requestFullscreen()
+                  }}
+                >
+                  {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+                </button>
+              )}
             </div>
             <div className="atlas-stage">
               <div
@@ -182,6 +228,13 @@ export default function App() {
                 inert={view !== 'map'}
               >
                 <AtlasMap
+                  visible={
+                    view === 'map' &&
+                    !newsDialog &&
+                    !placeOpen &&
+                    !selectedCoverage &&
+                    !help
+                  }
                   area={area}
                   resetKey={resetKey}
                   focusKey={focusKey}
@@ -199,19 +252,6 @@ export default function App() {
                   selectedCoverage={selectedCoverage}
                   onCoverage={setCoverage}
                 />
-              )}
-              {view === 'map' && !selection.country && !selected && (
-                <div className="explore-hint">
-                  <span className="hint-icon">
-                    <Globe2 size={19} />
-                  </span>
-                  <div>
-                    <strong>A world of perspectives</strong>
-                    <span>
-                      Choose a place above, or open a story from the news feed.
-                    </span>
-                  </div>
-                </div>
               )}
             </div>
             <div className="atlas-footer">
@@ -252,6 +292,37 @@ export default function App() {
                 onAboutPlace={() => setPlaceOpen(true)}
               />
             )}
+            {focusedPlace && (
+              <section className="brief">
+                <h2>Local briefing</h2>
+                {feed.status === 'loading' ? (
+                  <p role="status">Loading headlines…</p>
+                ) : feed.status === 'error' ? (
+                  <button onClick={feed.refresh}>
+                    News unavailable · Retry
+                  </button>
+                ) : stories.length === 0 ? (
+                  <button onClick={() => setNewsDialog('history')}>
+                    No current headlines. Browse history →
+                  </button>
+                ) : (
+                  stories.slice(0, 4).map((story) => (
+                    <button
+                      key={story.id}
+                      aria-pressed={story.id === selected?.id}
+                      onClick={() => selectStory(story)}
+                    >
+                      <span>
+                        <time>{displayTime(story.publishedAt)}</time>
+                        {story.coverage[0]?.source}
+                      </span>
+                      {story.headline}
+                      {story.summary && <small>{story.summary}</small>}
+                    </button>
+                  ))
+                )}
+              </section>
+            )}
             {!focusedPlace && (
               <Feed
                 {...feed}
@@ -268,13 +339,6 @@ export default function App() {
             )}
           </div>
         </div>
-        <footer className="page-footer">
-          <span>
-            EAGLE EYE<span className="footer-divider">/</span>A wider
-            perspective.
-          </span>
-          <span>Public sources. Connected stories.</span>
-        </footer>
       </main>
       {newsDialog && (
         <NewsDialog

@@ -86,8 +86,13 @@ export function AreaSearch({
           }
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onFocus={(event) => {
+            event.target.select()
+            setOpen(true)
+          }}
           onBlur={() => {
+            setActive(-1)
             setOpen(false)
             setDraft(selected?.name ?? value)
             setError('')

@@ -48,9 +48,7 @@ export function Feed(props: Props) {
         <div className="feed-heading">
           <div>
             <div className="eyebrow">
-              {props.overview
-                ? 'ALL AVAILABLE COUNTRIES'
-                : 'THE WORLD, IN CONTEXT'}
+              {props.overview ? 'WORLD BRIEFING' : 'SEARCH RESULTS'}
             </div>
             <h2>
               {title}
@@ -90,6 +88,9 @@ export function Feed(props: Props) {
           name="keyword"
           aria-label="Search news"
           placeholder="Search news…"
+          onChange={(event) => {
+            if (!event.target.value && props.keyword) props.onKeyword('')
+          }}
           defaultValue={props.keyword}
         />
         <button type="submit" aria-label="Submit search">
@@ -103,13 +104,13 @@ export function Feed(props: Props) {
             ? 'Sample stories'
             : props.history
               ? 'Published more than 24 hours ago'
-              : 'Published in the last 24 hours'}
+              : 'Last 24 hours'}
         </span>
         <span>
           {props.mode === 'sample'
             ? '19 DEC 2026'
             : props.overview
-              ? 'Newest first · refreshes every minute'
+              ? 'Newest first · 1 min refresh'
               : 'Refreshes every minute'}
         </span>
       </div>
@@ -167,6 +168,10 @@ export function Feed(props: Props) {
               aria-pressed={props.selectedId === story.id}
             >
               <div className="story-meta">
+                {' '}
+                <time className="story-time">
+                  {displayTime(story.publishedAt)}
+                </time>
                 {story.category ? (
                   <span
                     className={`category category-${story.category.toLowerCase()}`}
@@ -221,9 +226,6 @@ export function Feed(props: Props) {
                   <ChevronRight size={13} />
                 </span>
               </div>
-              <time className="story-time">
-                {displayTime(story.publishedAt)}
-              </time>
             </button>
           ))}
         {props.status === 'ready' && props.error && (

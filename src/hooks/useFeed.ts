@@ -17,6 +17,7 @@ export function useFeed(
   const [now, setNow] = useState(Date.now)
   const pageActive = useRef<AbortController | null>(null)
   const queryKey = JSON.stringify(query)
+  const loaded = useRef<string | null>(null)
   const paged = useRef(false)
 
   useEffect(() => {
@@ -24,8 +25,12 @@ export function useFeed(
     pageActive.current?.abort()
     pageActive.current = null
     paged.current = false
-    setStories([])
-    setStatus('loading')
+    const key = JSON.stringify([mode, view, queryKey])
+    if (loaded.current !== key) {
+      loaded.current = null
+      setStories([])
+      setStatus('loading')
+    }
     setError('')
     setNextCursor(null)
     setLoadingMore(false)
@@ -39,6 +44,7 @@ export function useFeed(
       .then((page) => {
         if (controller.signal.aborted) return
         setNow(Date.now())
+        loaded.current = key
         setStories(page.stories)
         setNextCursor(page.nextCursor)
         setStatus('ready')
@@ -50,6 +56,7 @@ export function useFeed(
             ? failure.message
             : 'Unable to load the feed.',
         )
+        loaded.current = null
         setStatus('error')
       })
     return () => {

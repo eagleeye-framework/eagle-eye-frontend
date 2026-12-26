@@ -14,7 +14,7 @@ export function StoryGraph({
     return (
       <div className="graph-empty">
         <Network size={40} strokeWidth={1} />
-        <h2>A different view of the story</h2>
+        <h2>Story graph</h2>
         <p>Select a news story to explore its coverage.</p>
       </div>
     )
@@ -26,15 +26,6 @@ export function StoryGraph({
   ]
   return (
     <div className="story-graph" role="region" aria-label="Story graph">
-      <div className="graph-title">
-        <span className="eyebrow">CONNECTED PERSPECTIVES</span>
-        <h2>One story. A wider view.</h2>
-        <p>
-          {story.sample
-            ? 'Illustrative coverage connections'
-            : 'Original coverage for this story'}
-        </p>
-      </div>
       <svg
         className="graph-connections"
         viewBox="0 0 100 100"
