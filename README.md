@@ -333,3 +333,8 @@ pages and selection underneath. Map selection stays synchronized.
 Article window previews: [desktop](docs/screenshots/article-window-desktop.png)
 and [mobile](docs/screenshots/article-window-mobile.png), captured with local API
 fixtures.
+
+About requests allow 65 seconds in the browser and in their dedicated Nginx proxy
+location. The Gateway's About limit is 60 seconds and Eagle Eye's complete lookup
+deadline is 55 seconds. News requests and other API proxy routes keep their
+existing limits; no frontend environment variable is required.
