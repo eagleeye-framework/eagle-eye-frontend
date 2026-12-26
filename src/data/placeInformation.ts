@@ -1,8 +1,23 @@
+export interface PlaceImage {
+  url: string
+  fileName?: string | null
+  altText?: string | null
+  width?: number | null
+  height?: number | null
+  sourceUrl?: string | null
+  artist?: string | null
+  credit?: string | null
+  attributionText?: string | null
+  licenseName?: string | null
+  licenseUrl?: string | null
+}
+
 export interface PlaceInformation {
   placeId: string
   name: string
   countryCode: string
   language: string
+  image?: PlaceImage | null
   sections: { type: string; title: string; text: string; sourceIds: string[] }[]
   sources: {
     id: string
@@ -39,6 +54,7 @@ export function readPlaceInformation(
     data.countryCode.toLowerCase() !== country ||
     typeof data.name !== 'string' ||
     typeof data.language !== 'string' ||
+    !validPlaceImage(data.image) ||
     !Array.isArray(data.sections) ||
     !Array.isArray(data.sources) ||
     !data.sources.every(
@@ -71,6 +87,33 @@ export function readPlaceInformation(
     throw new Error('Invalid place information response.')
   }
   return data
+}
+
+function validPlaceImage(value: unknown): boolean {
+  if (value == null) return true
+  if (typeof value !== 'object' || Array.isArray(value)) return false
+  const image = value as Record<string, unknown>
+  return (
+    typeof image.url === 'string' &&
+    image.url.trim().length > 0 &&
+    [
+      'fileName',
+      'altText',
+      'sourceUrl',
+      'artist',
+      'credit',
+      'attributionText',
+      'licenseName',
+      'licenseUrl',
+    ].every((key) => image[key] == null || typeof image[key] === 'string') &&
+    ['width', 'height'].every(
+      (key) =>
+        image[key] == null ||
+        (typeof image[key] === 'number' &&
+          Number.isSafeInteger(image[key]) &&
+          image[key] > 0),
+    )
+  )
 }
 
 export async function fetchPlaceInformation(

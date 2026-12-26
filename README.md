@@ -338,3 +338,15 @@ About requests allow 65 seconds in the browser and in their dedicated Nginx prox
 location. The Gateway's About limit is 60 seconds and Eagle Eye's complete lookup
 deadline is 55 seconds. News requests and other API proxy routes keep their
 existing limits; no frontend environment variable is required.
+
+About responses may contain a nullable `image` object with URL, filename,
+plain-text alternative text, dimensions, file source URL, artist, credit,
+attribution and image licence. The window renders it above the description,
+with separate image source/licence links. Links and image URLs accept HTTP(S)
+only, credit text is escaped by React, and an unavailable image is hidden while
+keeping the article text visible. Image orchestration remains in Eagle Eye;
+Gateway forwards the object unchanged. Older responses without `image` work too.
+
+Place-image previews: [desktop](docs/screenshots/place-image-desktop.png) and
+[mobile](docs/screenshots/place-image-mobile.png), captured with an illustrative
+API image fixture.

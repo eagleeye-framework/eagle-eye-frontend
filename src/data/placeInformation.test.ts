@@ -49,4 +49,42 @@ describe('place information', () => {
     ])
       expect(externalUrl(value)).toBeUndefined()
   })
+  it('accepts optional image fields and keeps older text-only responses valid', () => {
+    const image = {
+      url: 'https://example.org/place.jpg',
+      fileName: 'Place.jpg',
+      altText: 'A place',
+      width: 960,
+      height: 640,
+      sourceUrl: 'https://example.org/file',
+      artist: 'Example creator',
+      credit: 'Example credit',
+      attributionText: 'Example attribution',
+      licenseName: 'CC BY 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    }
+    expect(
+      readPlaceInformation({ ...overview, image }, '3177438', 'it').image,
+    ).toEqual(image)
+    expect(
+      readPlaceInformation({ ...overview, image: null }, '3177438', 'it').image,
+    ).toBeNull()
+    expect(
+      readPlaceInformation(overview, '3177438', 'it').image,
+    ).toBeUndefined()
+  })
+  it('rejects malformed image shapes and dimensions', () => {
+    for (const image of [
+      [],
+      { url: null },
+      { url: ' ' },
+      { url: 'https://example.org/place.jpg', width: -1 },
+      { url: 'https://example.org/place.jpg', height: Infinity },
+      { url: 'https://example.org/place.jpg', credit: {} },
+    ]) {
+      expect(() =>
+        readPlaceInformation({ ...overview, image }, '3177438', 'it'),
+      ).toThrow('Invalid place information response.')
+    }
+  })
 })
