@@ -68,6 +68,7 @@ function TimelineDialog({
 }: Props) {
   const [keyword, setKeyword] = useState(query.keyword)
   const [selected, setSelected] = useState<string | undefined>(selectedStoryId)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const history = section === 'history'
   const title = history ? 'History' : 'Latest news'
   const feed = useFeed(
@@ -124,14 +125,15 @@ function TimelineDialog({
         selectedId={selectedStory?.id}
         onSelect={(story) => {
           setSelected(story.id)
+          setDetailsOpen(true)
           if (!history) onStory?.(story)
         }}
       />
-      {selectedStory && (
+      {detailsOpen && selectedStory && (
         <CoverageDetail
           coverage={selectedStory.coverage[0]}
           sample={selectedStory.sample}
-          onClose={() => setSelected(undefined)}
+          onClose={() => setDetailsOpen(false)}
         />
       )}
     </SectionDialog>

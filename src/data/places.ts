@@ -4,7 +4,7 @@ export interface RegistryPlace {
   id: string
   name: string
   countryCode: string
-  type: 'LOCALITY' | 'REGION'
+  type: 'LOCALITY' | 'REGION' | 'COUNTRY'
   coordinates?: Coordinates
   context: string[]
 }

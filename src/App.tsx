@@ -1,14 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  ArrowUpRight,
-  CircleHelp,
-  Globe2,
-  Layers2,
-  Map,
-  Network,
-  Newspaper,
-  X,
-} from 'lucide-react'
+import { CircleHelp, Globe2, Layers2, Map, Network, X } from 'lucide-react'
 import { AreaSelectors } from './components/AreaSelectors'
 import { AtlasMap } from './components/AtlasMap'
 import { Brand } from './components/Icons'
@@ -85,7 +76,7 @@ export default function App() {
     setView('map')
     setResetKey((value) => value + 1)
   }
-  const selectStory = (story: Story) => {
+  const selectStory = (story: Story, openDetails = true) => {
     setFocusKey((value) => value + 1)
     setSelectedId(story.id)
     setCoverage(undefined)
@@ -95,9 +86,8 @@ export default function App() {
         region: story.region ?? '',
         city: story.city,
       })
-    } else {
-      setCoverage(story.coverage[0])
     }
+    if (openDetails) setCoverage(story.coverage[0])
   }
   const chooseView = (next: 'map' | 'graph') => {
     setView(next)
@@ -210,31 +200,6 @@ export default function App() {
                   onCoverage={setCoverage}
                 />
               )}
-              {selectedCoverage && selected && (
-                <CoverageDetail
-                  coverage={selectedCoverage}
-                  sample={selected.sample}
-                  onClose={() => setCoverage(undefined)}
-                />
-              )}
-              {view === 'map' && selected && !selectedCoverage && (
-                <div className="selected-story">
-                  <span className="selected-icon">
-                    <Newspaper size={18} />
-                  </span>
-                  <div>
-                    <span className="eyebrow">
-                      {selected.coordinates
-                        ? 'SELECTED EPICENTER'
-                        : 'SELECTED STORY'}
-                    </span>
-                    <h3>{selected.headline}</h3>
-                    <button onClick={() => setCoverage(selected.coverage[0])}>
-                      Explore coverage <ArrowUpRight size={14} />
-                    </button>
-                  </div>
-                </div>
-              )}
               {view === 'map' && !selection.country && !selected && (
                 <div className="explore-hint">
                   <span className="hint-icon">
@@ -319,15 +284,24 @@ export default function App() {
           placeName={focusedPlace}
           selectedStoryId={selected?.id}
           onStory={(story) => {
-            selectStory(story)
-            setCoverage(undefined)
+            selectStory(story, false)
           }}
           onClose={() => setNewsDialog(null)}
+        />
+      )}
+      {selectedCoverage && selected && (
+        <CoverageDetail
+          coverage={selectedCoverage}
+          sample={selected.sample}
+          onClose={() => setCoverage(undefined)}
         />
       )}
       {placeOpen && (
         <PlaceDetails
           placeName={focusedPlace}
+          mode={mode}
+          selection={selection}
+          place={placeLookup.chosen}
           onClose={() => setPlaceOpen(false)}
         />
       )}

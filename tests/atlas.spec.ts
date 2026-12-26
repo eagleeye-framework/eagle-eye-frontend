@@ -221,6 +221,7 @@ test('Gateway cursor paging, article links and error recovery', async ({
   await expect(
     page.getByRole('link', { name: 'Read original article' }),
   ).toHaveAttribute('href', 'https://example.org/report')
+  await page.getByRole('button', { name: 'Close coverage details' }).click()
   await page.getByRole('button', { name: 'Load more news' }).click()
   await expect(page.locator('.feed-story')).toHaveCount(2)
   expect(calls.some((query) => query.includes('cursor=opaque-cursor'))).toBe(
@@ -312,6 +313,9 @@ test('Poland locality selections send the selected Polish names to Gateway', asy
 test('daily publications exclude recollected old news and expire after paging', async ({
   page,
 }) => {
+  // Publication timing is independent of map animation; avoid competing RAF work
+  // while Playwright controls the page clock and checks modal actionability.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const now = new Date('2026-12-20T12:00:00Z')
   // Longer than this scenario's 90-second deadline, so normal CI interaction
   // time cannot expire the fixture before the explicit clock advance.
@@ -361,6 +365,7 @@ test('daily publications exclude recollected old news and expire after paging', 
   await expect(
     page.getByRole('region', { name: 'Coverage details' }),
   ).toBeVisible()
+  await page.getByRole('button', { name: 'Close coverage details' }).click()
   await page.getByRole('button', { name: 'Load more news' }).click()
   await expect(page.locator('.feed-story')).toHaveCount(2)
   await expect(
@@ -369,6 +374,7 @@ test('daily publications exclude recollected old news and expire after paging', 
   await expect(
     page.locator('.feed-story').filter({ hasText: 'recent' }),
   ).toHaveCount(1)
+  await page.locator('.feed-story').filter({ hasText: 'expiring' }).click()
   await page.clock.fastForward(expiryMargin + 60_000)
   await expect(page.locator('.feed-story')).toHaveCount(1)
   await expect(page.locator('.feed-story')).toContainText('recent')
@@ -612,6 +618,9 @@ test('global overview shows ten latest stories across countries and restores the
   await expect(
     page.getByRole('region', { name: 'Coverage details' }),
   ).toContainText('Latest country story 1')
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await expect(page.locator('.atlas-stage .coverage-content')).toHaveCount(0)
+  await expect(page.locator('.selected-story')).toHaveCount(0)
   await page.getByRole('button', { name: 'Close coverage details' }).click()
   await page
     .getByRole('combobox', { name: 'Country', exact: true })
@@ -691,6 +700,7 @@ test('registry lookup positions local and unlisted names without inventing event
 test('History opens an archive window with paging, filters, coverage and focus return', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const now = new Date('2026-12-20T12:00:00Z')
   // Freeze publication dates without replacing timers or animation frames used
   // by native dialogs and Playwright's click-stability checks.
@@ -761,9 +771,11 @@ test('History opens an archive window with paging, filters, coverage and focus r
   expect(calls[0].searchParams.get('nationId')).toBe('pl')
   await history.locator('.feed-story').click()
   await expect(
-    dialog.getByRole('region', { name: 'Coverage details' }),
+    page.getByRole('region', { name: 'Coverage details' }),
   ).toContainText('Archive headline')
-  await dialog.getByRole('button', { name: 'Close coverage details' }).click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await expect(history.locator('.feed-story')).toBeFocused()
   await history.getByRole('button', { name: 'Load more news' }).click()
   await expect(history.locator('.feed-story')).toHaveCount(2)
   expect(calls.at(-1)?.searchParams.get('cursor')).toBe('history-next')
@@ -871,6 +883,31 @@ test('global latest news renders a geographic card and a selectable city marker'
   await expect(
     page.getByRole('region', { name: 'Coverage details' }),
   ).toContainText('Approximate city location')
+  const article = page.getByRole('dialog', {
+    name: 'Training in Bielsko-Biała',
+    exact: true,
+  })
+  await expect(article).toBeVisible()
+  await expect(page.locator('.atlas-stage .coverage-content')).toHaveCount(0)
+  const viewport = page.viewportSize()!
+  const position = await article.boundingBox()
+  expect(position).not.toBeNull()
+  expect(
+    Math.abs(position!.x + position!.width / 2 - viewport.width / 2),
+  ).toBeLessThan(3)
+  expect(
+    Math.abs(position!.y + position!.height / 2 - viewport.height / 2),
+  ).toBeLessThan(3)
+  await page.screenshot({ path: 'test-results/article-window-desktop.png' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(article).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true)
+  await page.screenshot({ path: 'test-results/article-window-mobile.png' })
+  await page.setViewportSize(viewport)
   await page.getByRole('button', { name: 'Close coverage details' }).click()
   await page.getByRole('tab', { name: 'Story graph' }).click()
   await expect(page.getByRole('region', { name: 'Story graph' })).toContainText(
@@ -975,4 +1012,76 @@ test('feed previews use supplied images and remove broken images without crawlin
     page.locator('.feed-story').filter({ hasText: 'Text only' }).locator('img'),
   ).toHaveCount(0)
   expect(articleRequests).toBe(0)
+})
+
+test('About resolves the selected country and displays the verified overview with attribution', async ({
+  page,
+}) => {
+  await page.route('**/api/news**', (route) =>
+    route.fulfill({ json: { items: [], nextCursor: null } }),
+  )
+  await page.route('**/api/places?*', (route) =>
+    route.fulfill({
+      json: {
+        matches: [
+          {
+            id: '3175395',
+            name: 'Italy',
+            countryCode: 'it',
+            type: 'COUNTRY',
+            context: [],
+          },
+        ],
+        hasMore: false,
+      },
+    }),
+  )
+  await page.route('**/api/places/3175395/about?*', (route) =>
+    route.fulfill({
+      json: {
+        placeId: '3175395',
+        name: 'Italy',
+        countryCode: 'it',
+        language: 'it',
+        sections: [
+          {
+            type: 'INTRODUCTION',
+            title: 'Overview',
+            text: 'Verified introductory text.',
+            sourceIds: ['wiki:1'],
+          },
+        ],
+        sources: [
+          {
+            id: 'wiki:1',
+            title: 'Italia',
+            provider: 'Wikipedia',
+            url: 'https://it.wikipedia.org/wiki/Italia',
+            attributionText: 'Wikipedia contributors',
+            licenseName: 'CC BY-SA',
+            licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+          },
+        ],
+      },
+    }),
+  )
+  await page.goto('/')
+  await page
+    .getByRole('combobox', { name: 'Country', exact: true })
+    .fill('Italy')
+  await page.getByRole('option', { name: 'Italy', exact: true }).click()
+  const trigger = page.getByRole('button', {
+    name: 'About this place',
+    exact: true,
+  })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Italy', exact: true })
+  await expect(dialog).toContainText('Verified introductory text.')
+  await expect(
+    dialog.getByRole('link', { name: 'Italia · Wikipedia' }),
+  ).toHaveAttribute('href', 'https://it.wikipedia.org/wiki/Italia')
+  await expect(dialog).toContainText('Wikipedia contributors')
+  await dialog.getByRole('button', { name: 'Close place information' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger).toBeFocused()
 })

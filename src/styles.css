@@ -2309,3 +2309,52 @@ body {
   padding: 12px;
   font-size: 13px;
 }
+
+.place-information {
+  max-width: 70ch;
+  margin: 0 auto;
+  padding: 1.25rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.place-information h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+.place-information p {
+  margin: 0 0 1rem;
+}
+.place-information-sources {
+  border-top: 1px solid #dbe3ec;
+  padding-top: 1rem;
+  margin-top: 1.5rem;
+  font-size: 0.82rem;
+}
+.place-information-sources p {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.place-information-sources a {
+  color: #4355a3;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Article details use the same centered native window from feed, map and graph. */
+.story-dialog {
+  width: min(680px, calc(100% - 32px));
+}
+.coverage-content {
+  margin-top: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.coverage-content > p {
+  font-size: 1rem;
+  line-height: 1.8;
+  margin-bottom: 1rem;
+}
+.story-dialog .article-link {
+  font-size: 0.9rem;
+  color: #4355a3;
+}
