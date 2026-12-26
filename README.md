@@ -195,14 +195,13 @@ Closing the window aborts its pending requests and restores focus to its trigger
 Ongoing events still displays **In development**. Sample mode has no archive fixtures.
 On mobile, the sidebar stacks below the map and modal content scrolls within the viewport.
 
-**About this place** opens a modal for the selected event city or selected area.
-It is reserved for local history, cultural facts and travel tips, separate from
-the news archive. For now it shows **In development**. Without a selected place,
-it prompts for a country, region or city. The modal supports Escape, backdrop and
-close-button dismissal, modal keyboard focus, and focus return to its trigger.
+**About this place** opens a Wikipedia overview for the selected country, region
+or city, separate from the news archive. It verifies the registry identity through
+Eagle Eye and displays attribution and licence links. The modal supports Escape,
+backdrop and close-button dismissal, keyboard focus, and focus return to its trigger.
 
 No mock events, ranking or inferred active status are added.
-The general place-lookup integration described below supports map navigation only. Dev/prod server separation remains deferred; the requested
+The general place-lookup integration below supports map navigation and About identity resolution. Dev/prod server separation remains deferred; the requested
 future mapping is develop → dev and main → production.
 
 Sidebar previews: [global overview](docs/screenshots/global-overview.jpg),
@@ -308,3 +307,29 @@ the same non-null, settled position that passes its pan check and waits through
 marker replacement during refresh before comparing both screen axes. These checks
 retain the publication/selection/anchoring assertions without extending timeouts,
 forcing clicks or enabling retries. Deployment remains gated on verification.
+
+### About this place
+
+The location card opens a Wikipedia overview in a modal. Cities and regions use
+an unambiguous GeoNames ID from registry navigation; country IDs are resolved
+when the window opens. The browser requests
+`GET /api/places/{placeId}/about?nationId={country}` through the configured Gateway.
+Eagle Eye verifies the Wikipedia entity against the selected GeoNames ID and
+returns plain-text sections, attribution and licence links. The window supports
+loading, missing-overview, provider-error and retry states; closing aborts requests.
+Only the overview is available today. Separate historical/cultural sections and
+travel hints are future work. Sample mode does not request or invent encyclopedia
+content. Deploy the country API implementation before this frontend change.
+
+### Article windows
+
+Selecting news from Top news, Latest news, History, a map marker or a graph
+coverage node opens a centered article window. It shows the headline, publisher,
+publication time, available summary, original link and any approximate-location
+evidence. Article details no longer occupy the globe/map panel. Closing an
+article returns focus to its trigger; Latest and History retain their filters,
+pages and selection underneath. Map selection stays synchronized.
+
+Article window previews: [desktop](docs/screenshots/article-window-desktop.png)
+and [mobile](docs/screenshots/article-window-mobile.png), captured with local API
+fixtures.

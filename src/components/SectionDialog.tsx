@@ -10,6 +10,7 @@ interface Props {
   children: ReactNode
   actions?: ReactNode
   className?: string
+  contentLabel?: string
 }
 
 /** Native modal behavior shared by the place, history and ongoing-event windows. */
@@ -22,6 +23,7 @@ export function SectionDialog({
   children,
   actions,
   className = '',
+  contentLabel,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -43,13 +45,18 @@ export function SectionDialog({
       aria-describedby={descriptionId}
       onCancel={(event) => {
         event.preventDefault()
+        event.stopPropagation()
         close()
       }}
       onClick={(event) => {
         if (event.target === event.currentTarget) close()
       }}
     >
-      <div className="place-dialog-content">
+      <div
+        className="place-dialog-content"
+        role={contentLabel ? 'region' : undefined}
+        aria-label={contentLabel}
+      >
         <div className="place-dialog-heading">
           <span className="eyebrow">{eyebrow}</span>
           <div className="dialog-actions">
