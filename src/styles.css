@@ -2358,3 +2358,35 @@ body {
   font-size: 0.9rem;
   color: #4355a3;
 }
+
+.place-image {
+  margin: 0 0 1.5rem;
+}
+.place-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #eef2f8;
+}
+.place-image figcaption {
+  margin-top: 0.6rem;
+  display: grid;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.place-image-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+.place-image-links a {
+  color: #4355a3;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

@@ -1017,6 +1017,14 @@ test('feed previews use supplied images and remove broken images without crawlin
 test('About resolves the selected country and displays the verified overview with attribution', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  let imageUrl = 'https://place-images.example.test/place.svg'
+  await page.route(imageUrl, (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540"><rect width="960" height="540" fill="#dbe8f2"/><path d="M0 400L250 180L500 400L720 240L960 400V540H0Z" fill="#a6c2b5"/></svg>',
+    }),
+  )
   await page.route('**/api/news**', (route) =>
     route.fulfill({ json: { items: [], nextCursor: null } }),
   )
@@ -1043,6 +1051,19 @@ test('About resolves the selected country and displays the verified overview wit
         name: 'Italy',
         countryCode: 'it',
         language: 'it',
+        image: {
+          url: imageUrl,
+          fileName: 'Example.svg',
+          altText: 'Illustrative place image',
+          width: 960,
+          height: 540,
+          sourceUrl: 'https://example.org/file',
+          artist: 'Example creator',
+          credit: 'Interface preview fixture',
+          attributionText: null,
+          licenseName: 'CC BY 4.0',
+          licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+        },
         sections: [
           {
             type: 'INTRODUCTION',
@@ -1081,7 +1102,39 @@ test('About resolves the selected country and displays the verified overview wit
     dialog.getByRole('link', { name: 'Italia · Wikipedia' }),
   ).toHaveAttribute('href', 'https://it.wikipedia.org/wiki/Italia')
   await expect(dialog).toContainText('Wikipedia contributors')
+  const image = dialog.getByRole('img', { name: 'Illustrative place image' })
+  await expect(image).toBeVisible()
+  await expect
+    .poll(() =>
+      image.evaluate((node) => (node as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0)
+  await expect(
+    dialog.getByRole('link', { name: 'Image source', exact: true }),
+  ).toHaveAttribute('href', 'https://example.org/file')
+  await expect(
+    dialog.getByRole('link', { name: 'CC BY 4.0', exact: true }),
+  ).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/')
+  await page.screenshot({ path: 'test-results/place-image-desktop.png' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(image).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true)
+  await page.screenshot({ path: 'test-results/place-image-mobile.png' })
   await dialog.getByRole('button', { name: 'Close place information' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(trigger).toBeFocused()
+  await page.unroute(imageUrl)
+  imageUrl = 'https://place-images.example.test/missing.svg'
+  await page.route(imageUrl, (route) =>
+    route.fulfill({ status: 404, body: '' }),
+  )
+  await trigger.click()
+  await expect(dialog).toContainText('Verified introductory text.')
+  await expect(dialog.locator('.place-image')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
 })

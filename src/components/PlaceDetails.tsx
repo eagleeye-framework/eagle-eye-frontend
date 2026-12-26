@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BookOpen } from 'lucide-react'
 import { SectionDialog } from './SectionDialog'
+import { PlaceImage } from './PlaceImage'
 import { fetchPlaces } from '../data/places'
 import type { RegistryPlace } from '../data/places'
 import { externalUrl, fetchPlaceInformation } from '../data/placeInformation'
@@ -94,6 +95,13 @@ export function PlaceDetails({
         </p>
       ) : (
         <div className="place-information" lang={result.language}>
+          {result.image && (
+            <PlaceImage
+              key={result.image.url}
+              image={result.image}
+              placeName={result.name}
+            />
+          )}
           {result.sections.map((section, index) => (
             <section key={`${section.type}:${index}`}>
               <h3>{section.title}</h3>
