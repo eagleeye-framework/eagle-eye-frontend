@@ -1,3 +1,4 @@
+import { globeStyle } from './globeStyle'
 import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
@@ -24,6 +25,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion'
 
 interface Props {
   area: Area
+  visible: boolean
   resetKey: number
   focusKey: number
   stories: Story[]
@@ -38,8 +40,23 @@ const styleUrl = 'https://tiles.openfreemap.org/styles/liberty'
 maplibregl.setWorkerUrl(mapWorkerUrl)
 maplibregl.setWorkerCount(2)
 
-function globeStyle(style: StyleSpecification): StyleSpecification {
-  return { ...style, projection: { type: 'globe' } }
+function overviewZoom(container: HTMLElement) {
+  const diameter = Math.min(
+    container.clientWidth * 0.84,
+    container.clientHeight * 0.84,
+  )
+  return Math.max(0.6, Math.log2((diameter * Math.PI) / 512) + 0.28)
+}
+
+function areaZoom(area: Area, container: HTMLElement) {
+  if (area.id === 'global') return overviewZoom(container)
+  // Fit the same neighborhood in compact panels while retaining street detail.
+  const scale = Math.min(
+    container.clientWidth / 800,
+    container.clientHeight / 760,
+    1,
+  )
+  return area.zoom < 10 ? area.zoom : Math.max(10, area.zoom + Math.log2(scale))
 }
 
 export function AtlasMap(props: Props) {
@@ -53,6 +70,9 @@ export function AtlasMap(props: Props) {
   const [failure, setFailure] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [rotating, setRotating] = useState(!reduced)
+  const [streetStatus, setStreetStatus] = useState<
+    'loading' | 'ready' | 'failed'
+  >('loading')
   const [zoom, setZoom] = useState(globalView.zoom)
 
   useEffect(() => {
@@ -69,87 +89,90 @@ export function AtlasMap(props: Props) {
     )
     setReady(false)
     setFailure('')
-    void fetch(styleUrl, {
-      signal: AbortSignal.any([abort.signal, AbortSignal.timeout(20_000)]),
-    })
-      .then((response) => {
-        if (!response.ok) throw new Error('Basemap unavailable')
-        return response.json() as Promise<StyleSpecification>
+    setStreetStatus('loading')
+    let fittedZoom = overviewZoom(container.current)
+    try {
+      map = new maplibregl.Map({
+        container: container.current,
+        style: globeStyle(),
+        center: globalView.center,
+        zoom: fittedZoom,
+        maxZoom: 18,
+        minZoom: 0.6,
+        attributionControl: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+        maxPitch: 0,
+        canvasContextAttributes: { antialias: true },
       })
-      .then((style) => {
-        if (abort.signal.aborted || !container.current) return
-        map = new maplibregl.Map({
-          container: container.current,
-          style: globeStyle(style),
-          center: globalView.center,
-          zoom: globalView.zoom,
-          maxZoom: 18,
-          minZoom: 0.6,
-          attributionControl: false,
-          dragRotate: false,
-          pitchWithRotate: false,
-          maxPitch: 0,
-          canvasContextAttributes: { antialias: true },
+      mapRef.current = map
+      setZoom(fittedZoom)
+      map.touchZoomRotate.disableRotation()
+      map.addControl(
+        new maplibregl.AttributionControl({ compact: false }),
+        'bottom-right',
+      )
+      map.on('style.load', () => {
+        clearTimeout(loadingTimeout)
+        setFailure('')
+        if (!map) return
+        map.setSky({
+          'sky-color': '#f0f6fc',
+          'horizon-color': '#c6ddf2',
+          'fog-color': '#edf4fa',
+          'atmosphere-blend': 0.75,
         })
-        mapRef.current = map
-        map.touchZoomRotate.disableRotation()
-        map.addControl(
-          new maplibregl.AttributionControl({ compact: false }),
-          'bottom-right',
-        )
-        map.on('load', () => {
-          clearTimeout(loadingTimeout)
-          setFailure('')
-          if (!map) return
-          map.setSky({
-            'sky-color': '#f0f6fc',
-            'horizon-color': '#c6ddf2',
-            'fog-color': '#edf4fa',
-            'atmosphere-blend': 0.75,
-          })
-          map.addSource('coverage-links', {
-            type: 'geojson',
-            data: { type: 'FeatureCollection', features: [] },
-          })
-          map.addLayer({
-            id: 'coverage-links',
-            type: 'line',
-            source: 'coverage-links',
-            paint: {
-              'line-color': '#365eca',
-              'line-width': 2,
-              'line-opacity': 0.85,
-              'line-dasharray': [2, 2],
-            },
-          })
-          setReady(true)
-        })
-        map.on('zoom', () => {
-          if (map) setZoom(map.getZoom())
-        })
-        map.on('dragstart', () => setRotating(false))
-        map.on('wheel', () => setRotating(false))
-        map.on('touchstart', () => setRotating(false))
-        map.on('error', (event) => {
-          if (
-            !abort.signal.aborted &&
-            event.error &&
-            !map?.getStyle()?.layers?.length
-          ) {
-            setFailure(
-              'The basemap could not load. Check your connection and try again.',
-            )
-          }
-        })
-        resize = new ResizeObserver(() => map?.resize())
-        resize.observe(container.current)
+
+        setReady(true)
       })
-      .catch(() => {
-        if (!abort.signal.aborted)
+      map.on('zoom', () => {
+        if (map) setZoom(map.getZoom())
+      })
+      map.on('dragstart', () => setRotating(false))
+      map.on('wheel', () => setRotating(false))
+      map.on('touchstart', () => setRotating(false))
+      map.on('error', (event) => {
+        if (
+          !abort.signal.aborted &&
+          event.error &&
+          !map?.getStyle()?.layers?.length
+        ) {
           setFailure(
             'The basemap could not load. Check your connection and try again.',
           )
+        }
       })
+      resize = new ResizeObserver(() => {
+        if (!map) return
+        const fit =
+          callbacks.current.area.id === 'global' &&
+          Math.abs(map.getZoom() - fittedZoom) < 0.01
+        map.resize()
+        fittedZoom = overviewZoom(map.getContainer())
+        if (fit) map.setZoom(fittedZoom)
+      })
+      resize.observe(container.current)
+      const atlas = map
+      atlas.once('style.load', () => {
+        void fetch(styleUrl, {
+          signal: AbortSignal.any([abort.signal, AbortSignal.timeout(20000)]),
+        })
+          .then((response) => {
+            if (!response.ok) throw new Error()
+            return response.json() as Promise<StyleSpecification>
+          })
+          .then((style) => {
+            if (abort.signal.aborted) return
+            atlas.once('style.load', () => setStreetStatus('ready'))
+            atlas.setStyle(globeStyle(style), { diff: false })
+          })
+          .catch(() => {
+            if (!abort.signal.aborted) setStreetStatus('failed')
+          })
+      })
+    } catch {
+      setFailure('The map could not start. Check WebGL support and try again.')
+    }
     return () => {
       abort.abort()
       clearTimeout(loadingTimeout)
@@ -167,7 +190,7 @@ export function AtlasMap(props: Props) {
     setRotating(props.area.id === 'global' && !reduced)
     map.flyTo({
       center: props.area.center,
-      zoom: props.area.zoom,
+      zoom: areaZoom(props.area, map.getContainer()),
       bearing: 0,
       pitch: 0,
       duration: reduced ? 0 : 1600,
@@ -201,6 +224,7 @@ export function AtlasMap(props: Props) {
     if (
       !ready ||
       !rotating ||
+      !props.visible ||
       reduced ||
       props.area.id !== 'global' ||
       zoom > 3.5
@@ -225,7 +249,7 @@ export function AtlasMap(props: Props) {
     }
     frame = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(frame)
-  }, [ready, rotating, reduced, props.area.id, zoom])
+  }, [ready, rotating, reduced, props.area.id, zoom, props.visible])
 
   useEffect(() => {
     const map = mapRef.current
@@ -302,7 +326,7 @@ export function AtlasMap(props: Props) {
       markers.current.forEach((marker) => marker.remove())
       markers.current = []
     }
-  }, [props.stories, props.selected, props.coverage, ready])
+  }, [props.stories, props.selected, props.coverage, ready, streetStatus])
 
   return (
     <div
@@ -317,27 +341,24 @@ export function AtlasMap(props: Props) {
         aria-label="Interactive news map"
       />
       <div className="map-heading">
-        <span className="map-view-label">
-          <Globe2 size={14} />
-          {zoom >= 10
-            ? 'STREET LEVEL'
-            : props.area.id === 'global'
-              ? 'GLOBAL OVERVIEW'
-              : 'REGIONAL OVERVIEW'}
-        </span>
         <h2>{props.selected?.eventLocation?.name ?? props.area.name}</h2>
-        <p>
-          {props.selected?.eventLocation
-            ? 'Possible event city · approximate GeoNames city center'
-            : props.area.id === 'global'
-              ? 'Explore the places behind the headlines.'
-              : 'A closer look at the stories shaping this place.'}
-        </p>
       </div>
       {!ready && !failure && (
         <div className="map-loading" role="status">
           <span className="orbit-loader" />
           <span>Opening the atlas…</span>
+        </div>
+      )}
+      {ready && zoom >= 3.2 && streetStatus !== 'ready' && (
+        <div className="street-status" role="status">
+          {streetStatus === 'loading' ? (
+            'Loading street map…'
+          ) : (
+            <>
+              Street map unavailable{' '}
+              <button onClick={() => setAttempt((v) => v + 1)}>Retry</button>
+            </>
+          )}
         </div>
       )}
       {failure && (
@@ -381,7 +402,11 @@ export function AtlasMap(props: Props) {
             mapRef.current?.flyTo({
               center:
                 props.selected?.eventLocation?.coordinates ?? props.area.center,
-              zoom: props.selected?.eventLocation ? 11.5 : props.area.zoom,
+              zoom: props.selected?.eventLocation
+                ? 11.5
+                : container.current
+                  ? areaZoom(props.area, container.current)
+                  : props.area.zoom,
               duration: reduced ? 0 : 900,
             })
           }
@@ -403,7 +428,7 @@ export function AtlasMap(props: Props) {
             'Approximate event cities'
           )}
         </span>
-        {props.area.id === 'global' && (
+        {props.area.id === 'global' && zoom <= 3.5 && (
           <button
             className="rotation-control"
             onClick={() => setRotating((value) => !value)}
