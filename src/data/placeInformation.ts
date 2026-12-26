@@ -83,7 +83,7 @@ export async function fetchPlaceInformation(
   const response = await fetch(
     `${base}/api/places/${encodeURIComponent(placeId)}/about?${params}`,
     {
-      signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(65_000)]),
       headers: { Accept: 'application/json' },
     },
   )
